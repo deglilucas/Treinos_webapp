@@ -7,6 +7,7 @@ import { getAll, getAllPorIndice, getConfig } from '../db/db.js';
 import { criarTreino, moverTreino } from '../db/edicao.js';
 import { baixarBackup, validarBackup, importarDados, resumoBackup } from '../db/backup.js';
 import { rotuloDia } from '../lib/datas.js';
+import { lerPreferenciasDescanso, salvarPreferenciaDescanso } from '../lib/preferencias-descanso.js';
 import { esc, $, toast } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
 import { abrirSheet } from '../ui/sheet.js';
@@ -37,8 +38,8 @@ let ordenando = false;
 let pararDeObservarPermissao = null;
 
 async function principal(view) {
-  const [treinos, exercicios, ultimoBackup] = await Promise.all([
-    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'),
+  const [treinos, exercicios, ultimoBackup, prefsDescanso] = await Promise.all([
+    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'), lerPreferenciasDescanso(),
   ]);
   const contagens = await Promise.all(
     treinos.map((t) => getAllPorIndice('treino_exercicios', 'treino_id', t.id).then((l) => l.length)),
@@ -87,6 +88,25 @@ async function principal(view) {
       ${icone('avancar')}
     </a>
 
+    <h2 class="rotulo-secao">Descanso</h2>
+    <div class="card">
+      <div class="linha-opcao">
+        <div class="item-texto">
+          <div class="item-titulo">Bipe no fim do descanso</div>
+          <div class="item-sub">Um bipe por segundo nos últimos 5 segundos</div>
+        </div>
+        <button type="button" class="interruptor" data-preferencia="bipe" role="switch" aria-checked="${prefsDescanso.bipe}" aria-label="Bipe no fim do descanso"><span></span></button>
+      </div>
+      <div class="linha-opcao">
+        <div class="item-texto">
+          <div class="item-titulo">Iniciar a série sozinho</div>
+          <div class="item-sub">Quando o descanso chega no alvo, a série começa sem você tocar em Iniciar série</div>
+        </div>
+        <button type="button" class="interruptor" data-preferencia="auto" role="switch" aria-checked="${prefsDescanso.auto}" aria-label="Iniciar a série sozinho"><span></span></button>
+      </div>
+      <p class="texto-apoio fraco">Com a tela bloqueada, o aviso dos 5 segundos vem como um som de notificação (não dá para tocar uma contagem), e a série começa sozinha pela notificação. Isso depende da notificação do treino, abaixo, e vale para descansos de até uns 5 minutos.</p>
+    </div>
+
     <h2 class="rotulo-secao">Treino</h2>
     <div class="card">
       <div class="linha-opcao">
@@ -100,7 +120,7 @@ async function principal(view) {
         <button type="button" class="botao botao-compacto" id="testar-notificacao">Enviar notificação de teste</button>
       </div>
       <p class="texto-apoio fraco diagnostico" id="diagnostico-notificacao"></p>
-      <p class="texto-apoio fraco">Com o app em segundo plano, mostra o descanso ou a série atual com botão para iniciar ou concluir, e apita no alvo. O bipe funciona para alvos de até uns 5 minutos.</p>
+      <p class="texto-apoio fraco">Com o app em segundo plano, mostra o descanso ou a série atual com botão para iniciar ou concluir (e, no fim, para concluir o treino), e apita no alvo. O bipe funciona para alvos de até uns 5 minutos.</p>
     </div>
 
     <h2 class="rotulo-secao">Backup</h2>
@@ -114,6 +134,14 @@ async function principal(view) {
       </div>
       <input type="file" id="arquivo-backup" accept="application/json,.json" hidden>
     </div>`;
+
+  view.querySelectorAll('[data-preferencia]').forEach((botao) => {
+    botao.onclick = async () => {
+      const ligar = botao.getAttribute('aria-checked') !== 'true';
+      botao.setAttribute('aria-checked', String(ligar));
+      await salvarPreferenciaDescanso(botao.dataset.preferencia, ligar);
+    };
+  });
 
   const interruptor = $('#alternar-notificacao', view);
   const nomesPermissao = { granted: 'liberada', denied: 'bloqueada', default: 'ainda não pedida', 'sem-suporte': 'sem suporte' };

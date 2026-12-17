@@ -6,7 +6,8 @@
 //   entre um exercício e outro; só a última série do treino não abre, e aí o
 //   app pergunta se quer concluir;
 // - o descanso vai até o toque em "Iniciar série" (ou até registrar a próxima)
-//   e a duração real fica gravada na série que o abriu.
+//   e a duração real fica gravada na série que o abriu. Com "Iniciar série
+//   automaticamente" ligado (Ajustes), o próprio alvo do descanso faz esse toque.
 //
 // A ordem dos exercícios é livre: as abas numeradas no topo mostram quais já
 // foram concluídos e deixam pular para qualquer um (aparelho ocupado). O
@@ -24,7 +25,8 @@ import {
   formatarDuracao, formatarSegundos,
 } from '../lib/timer.js';
 import { montarMidia } from '../lib/midia.js';
-import { prepararAudio, alertar } from '../lib/alerta.js';
+import { prepararAudio, alertar, agendarContagem } from '../lib/alerta.js';
+import { lerPreferenciasDescanso, salvarPreferenciaDescanso, AVISO_DESCANSO_S } from '../lib/preferencias-descanso.js';
 import { deveOferecer, marcarOferecido, ativar } from '../lib/notificacoes.js';
 import { esc, $, toast } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
@@ -72,10 +74,11 @@ export async function render(view, sessaoId) {
   // Voltar para a tela é retomar o treino pausado.
   if (sessao.pausado_em) sessao = await retomarSessao(sessao.id);
 
-  const [treino, itens, seriesIniciais] = await Promise.all([
+  const [treino, itens, seriesIniciais, prefs] = await Promise.all([
     get('treinos', sessao.treino_id),
     exerciciosDoTreino(sessao.treino_id),
     seriesDaSessao(sessao.id),
+    lerPreferenciasDescanso(),
   ]);
   const refs = new Map(await Promise.all(
     itens.map(async (item) => [item.id, await ultimaReferencia(item.exercicio_id, sessao.id)]),
@@ -390,6 +393,9 @@ export async function render(view, sessaoId) {
   const lista = $('#lista-exercicios', view);
   ligarSeletores(lista);
 
+  // O áudio só destrava com um toque; qualquer toque na tela serve (o app pode ter sido reaberto no meio do treino).
+  document.addEventListener('pointerdown', prepararAudio, { passive: true });
+
   $('#abas', view).addEventListener('click', (e) => {
     const aba = e.target.closest('[data-aba]');
     if (aba) selecionar(itemPorId.get(aba.dataset.aba));
@@ -493,7 +499,15 @@ export async function render(view, sessaoId) {
       tick(Date.now());
       return;
     }
-    // "Iniciar série": fecha o descanso. Se a próxima série for de tempo, já dá o play nela.
+    await iniciarProximaSerie();
+  });
+
+  /**
+   * "Iniciar série": fecha o descanso. Se a próxima série for de tempo, já dá o
+   * play nela. É o toque do botão e também o que o alvo faz no modo automático.
+   */
+  async function iniciarProximaSerie() {
+    if (!sessao.descanso_inicio) return;
     const proxima = proximaSerie();
     if (proxima) selecionar(proxima.item);
     if (proxima?.item.exercicio.tipo_registro === 'tempo') {
@@ -503,7 +517,7 @@ export async function render(view, sessaoId) {
       tick(Date.now());
     }
     view.querySelector('.serie.proxima')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
+  }
 
   function mostrarDescanso(visivel) {
     barra.hidden = !visivel;
@@ -525,6 +539,33 @@ export async function render(view, sessaoId) {
     if (agora - alvoEm < TOLERANCIA_ALERTA_MS) alertar();
   }
 
+  // Bipes dos últimos segundos do descanso (opcional). Agendados de uma vez no
+  // relógio do áudio quando faltam 5 s; mudar o alvo (±15s) ou encerrar o
+  // descanso cancela o que ainda não tocou.
+  let contagemAlvo = null;
+  let cancelarContagem = null;
+  function acompanharContagem(alvoEm, agora) {
+    if (contagemAlvo != null && contagemAlvo !== alvoEm) {
+      cancelarContagem?.();
+      contagemAlvo = null;
+    }
+    const falta = alvoEm == null ? -1 : alvoEm - agora;
+    if (!prefs.bipe || contagemAlvo === alvoEm || falta <= 0 || falta > AVISO_DESCANSO_S * 1000) return;
+    contagemAlvo = alvoEm;
+    cancelarContagem = agendarContagem(falta, AVISO_DESCANSO_S);
+  }
+
+  // Modo automático: ao cruzar o alvo, a série começa sozinha. Só vale se o
+  // alvo foi cruzado agora, com a tela à vista; se o app estava em segundo
+  // plano a notificação cuida disso (ou o descanso fica esperando o seu toque).
+  const iniciadosSozinho = new Set();
+  function iniciarSeAutomatico(alvoEm, agora) {
+    if (!prefs.auto || agora < alvoEm || iniciadosSozinho.has(alvoEm)) return;
+    iniciadosSozinho.add(alvoEm);
+    if (agora - alvoEm >= TOLERANCIA_ALERTA_MS || document.visibilityState !== 'visible') return;
+    iniciarProximaSerie().catch(() => {});
+  }
+
   function tick(agora) {
     elDuracao.textContent = formatarCronometro(duracaoSessao(sessao, agora));
     const alvoAba = sessao.serie_em_curso?.exercicio_id;
@@ -541,10 +582,15 @@ export async function render(view, sessaoId) {
       }
     }
 
-    if (!sessao.descanso_inicio) return mostrarDescanso(false);
+    if (!sessao.descanso_inicio) {
+      acompanharContagem(null, agora);
+      return mostrarDescanso(false);
+    }
     const alvoEm = sessao.descanso_inicio + sessao.descanso_duracao_ms;
     const passou = agora >= alvoEm;
+    acompanharContagem(alvoEm, agora);
     apitarSeCruzou(alvoEm, agora);
+    iniciarSeAutomatico(alvoEm, agora);
     mostrarDescanso(true);
     barra.classList.toggle('passou', passou);
     $('#descanso-tempo', view).textContent = formatarCronometro(decorrido(sessao.descanso_inicio, agora));
@@ -574,6 +620,10 @@ export async function render(view, sessaoId) {
     const escolha = await abrirSheet({
       acoes: [
         { id: 'descanso', rotulo: sessao.sem_descanso ? 'Ligar timer de descanso' : 'Desligar timer de descanso' },
+        ...(sessao.sem_descanso ? [] : [
+          { id: 'bipe', rotulo: prefs.bipe ? 'Desligar bipe do fim do descanso' : 'Ligar bipe do fim do descanso' },
+          { id: 'auto', rotulo: prefs.auto ? 'Desligar início automático da série' : 'Ligar início automático da série' },
+        ]),
         { id: 'pausar', rotulo: 'Pausar e sair' },
         { id: 'cancelar', rotulo: 'Cancelar treino', perigo: true },
       ],
@@ -583,6 +633,13 @@ export async function render(view, sessaoId) {
       itens.forEach((item) => { cardDe(item).querySelector('.ex-meta').textContent = textoMeta(item); });
       tick(Date.now());
       toast(sessao.sem_descanso ? 'Timer de descanso desligado' : 'Timer de descanso ligado');
+    } else if (escolha === 'bipe' || escolha === 'auto') {
+      prefs[escolha] = !prefs[escolha];
+      await salvarPreferenciaDescanso(escolha, prefs[escolha]);
+      if (escolha === 'bipe' && !prefs.bipe) { cancelarContagem?.(); contagemAlvo = null; }
+      toast(escolha === 'bipe'
+        ? (prefs.bipe ? 'Bipe do fim do descanso ligado' : 'Bipe do fim do descanso desligado')
+        : (prefs.auto ? 'A série começa sozinha no fim do descanso' : 'Início automático desligado'));
     } else if (escolha === 'pausar') {
       await pausarSessao(sessao.id);
       ir('inicio');
@@ -676,6 +733,8 @@ export async function render(view, sessaoId) {
 
   return () => {
     pararTicker();
+    cancelarContagem?.();
+    document.removeEventListener('pointerdown', prepararAudio);
     clearTimeout(esperaAvanco);
     document.removeEventListener('visibilitychange', aoEsconder);
     if (esperaRascunho) persistirRascunhos();
