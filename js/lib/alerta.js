@@ -3,6 +3,28 @@
 // prepararAudio() é chamado ao registrar uma série.
 
 let ctx;
+let volume = 0.8; // 0..1, escolhido em Ajustes
+
+/** @param {number} porcento 10..100 */
+export function definirVolume(porcento) {
+  volume = Math.min(1, Math.max(0.1, porcento / 100));
+}
+
+// Onda quadrada: soa bem mais alto que a senoide no alto-falante do celular,
+// com o mesmo pico. O pico vai até 0,9 no volume máximo.
+function bipe(inicio, duracao, frequencia) {
+  const osc = ctx.createOscillator();
+  const ganho = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = frequencia;
+  ganho.gain.setValueAtTime(0.0001, inicio);
+  ganho.gain.exponentialRampToValueAtTime(0.9 * volume, inicio + 0.015);
+  ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
+  osc.connect(ganho).connect(ctx.destination);
+  osc.start(inicio);
+  osc.stop(inicio + duracao + 0.02);
+  return osc;
+}
 
 export function prepararAudio() {
   try {
@@ -15,17 +37,15 @@ export function alertar() {
   navigator.vibrate?.([200, 100, 200]);
   if (!ctx) return;
   const t = ctx.currentTime;
-  [0, 0.28].forEach((atraso) => {
-    const osc = ctx.createOscillator();
-    const ganho = ctx.createGain();
-    osc.frequency.value = 880;
-    ganho.gain.setValueAtTime(0.0001, t + atraso);
-    ganho.gain.exponentialRampToValueAtTime(0.35, t + atraso + 0.02);
-    ganho.gain.exponentialRampToValueAtTime(0.0001, t + atraso + 0.2);
-    osc.connect(ganho).connect(ctx.destination);
-    osc.start(t + atraso);
-    osc.stop(t + atraso + 0.22);
-  });
+  [0, 0.28].forEach((atraso) => bipe(t + atraso, 0.2, 880));
+}
+
+/** Para ouvir o volume em Ajustes: um bipe da contagem e o aviso do alvo. */
+export function testarBipes() {
+  prepararAudio();
+  if (!ctx) return;
+  agendarContagem(1000, 1);
+  setTimeout(alertar, 700);
 }
 
 /**
@@ -43,17 +63,7 @@ export function agendarContagem(msAteAlvo, segundos = 5) {
   for (let k = segundos; k >= 1; k--) {
     const atraso = (msAteAlvo - k * 1000) / 1000;
     if (atraso < -0.3) continue; // esse segundo já passou
-    const inicio = t0 + Math.max(0, atraso);
-    const osc = ctx.createOscillator();
-    const ganho = ctx.createGain();
-    osc.frequency.value = 660;
-    ganho.gain.setValueAtTime(0.0001, inicio);
-    ganho.gain.exponentialRampToValueAtTime(0.3, inicio + 0.015);
-    ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.13);
-    osc.connect(ganho).connect(ctx.destination);
-    osc.start(inicio);
-    osc.stop(inicio + 0.15);
-    osciladores.push(osc);
+    osciladores.push(bipe(t0 + Math.max(0, atraso), 0.13, 660));
   }
   return () => osciladores.forEach((o) => { try { o.stop(); } catch { /* já tocou */ } });
 }

@@ -8,6 +8,7 @@ import { criarTreino, moverTreino } from '../db/edicao.js';
 import { baixarBackup, validarBackup, importarDados, resumoBackup } from '../db/backup.js';
 import { rotuloDia } from '../lib/datas.js';
 import { lerPreferenciasDescanso, salvarPreferenciaDescanso } from '../lib/preferencias-descanso.js';
+import { definirVolume, testarBipes } from '../lib/alerta.js';
 import { esc, $, toast } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
 import { abrirSheet } from '../ui/sheet.js';
@@ -104,6 +105,14 @@ async function principal(view) {
         </div>
         <button type="button" class="interruptor" data-preferencia="auto" role="switch" aria-checked="${prefsDescanso.auto}" aria-label="Iniciar a série sozinho"><span></span></button>
       </div>
+      <div class="linha-volume">
+        <div class="item-titulo">Volume dos bipes</div>
+        <div class="volume-controle">
+          <input type="range" id="volume-bipe" min="10" max="100" step="10" value="${prefsDescanso.volume}" aria-label="Volume dos bipes">
+          <span class="volume-valor" id="volume-valor">${prefsDescanso.volume}%</span>
+          <button type="button" class="botao botao-compacto" id="testar-bipe">Testar</button>
+        </div>
+      </div>
       <p class="texto-apoio fraco">Com a tela bloqueada, o aviso dos 5 segundos vem como um som de notificação (não dá para tocar uma contagem), e a série começa sozinha pela notificação. Isso depende da notificação do treino, abaixo, e vale para descansos de até uns 5 minutos.</p>
     </div>
 
@@ -142,6 +151,18 @@ async function principal(view) {
       await salvarPreferenciaDescanso(botao.dataset.preferencia, ligar);
     };
   });
+
+  const volume = $('#volume-bipe', view);
+  definirVolume(Number(volume.value));
+  volume.oninput = () => {
+    $('#volume-valor', view).textContent = `${volume.value}%`;
+    definirVolume(Number(volume.value));
+  };
+  volume.onchange = async () => {
+    await salvarPreferenciaDescanso('volume', Number(volume.value));
+    testarBipes();
+  };
+  $('#testar-bipe', view).onclick = testarBipes;
 
   const interruptor = $('#alternar-notificacao', view);
   const nomesPermissao = { granted: 'liberada', denied: 'bloqueada', default: 'ainda não pedida', 'sem-suporte': 'sem suporte' };

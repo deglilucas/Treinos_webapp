@@ -94,6 +94,8 @@ menu do treino.
 Duas preferências globais do descanso ficam em Ajustes (e no menu do treino),
 guardadas em `config`: `bipe_descanso` (um bipe por segundo nos últimos 5 s) e
 `descanso_auto` (ao chegar no alvo, o descanso faz sozinho o "Iniciar série").
+O volume dos bipes do app (`volume_bipe`, 10 a 100) também é ajustável em Ajustes;
+o som da notificação segue o volume de notificações do sistema.
 O início automático só vale se o alvo for cruzado com o app à vista (ou pela
 notificação, com o app em segundo plano); se o app estava congelado e perdeu o
 alvo, o descanso continua esperando o toque.

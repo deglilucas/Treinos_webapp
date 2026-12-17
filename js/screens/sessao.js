@@ -25,7 +25,7 @@ import {
   formatarDuracao, formatarSegundos,
 } from '../lib/timer.js';
 import { montarMidia } from '../lib/midia.js';
-import { prepararAudio, alertar, agendarContagem } from '../lib/alerta.js';
+import { prepararAudio, alertar, agendarContagem, definirVolume } from '../lib/alerta.js';
 import { lerPreferenciasDescanso, salvarPreferenciaDescanso, AVISO_DESCANSO_S } from '../lib/preferencias-descanso.js';
 import { deveOferecer, marcarOferecido, ativar } from '../lib/notificacoes.js';
 import { esc, $, toast } from '../ui/dom.js';
@@ -83,6 +83,8 @@ export async function render(view, sessaoId) {
   const refs = new Map(await Promise.all(
     itens.map(async (item) => [item.id, await ultimaReferencia(item.exercicio_id, sessao.id)]),
   ));
+
+  definirVolume(prefs.volume);
 
   let series = seriesIniciais;
   const extras = { ...(sessao.extras ?? {}) }; // séries além do planejado, por item (salvas na sessão)
