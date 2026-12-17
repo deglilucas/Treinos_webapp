@@ -1,6 +1,11 @@
 // Seletor de peso e repetições em rodas, no lugar do teclado.
 // Centenas ficam numa roda à parte, para o caso comum (abaixo de 100) ser
 // uma rolagem só; no peso, os decimais também têm a sua.
+//
+// As rodas são circulares: depois do último número vem o primeiro de novo.
+// A lista é repetida várias vezes e a rolagem começa na cópia do meio; quando
+// a roda para numa das pontas, ela volta de forma invisível para a cópia do
+// meio (as cópias são idênticas), então nunca chega ao fim da lista.
 
 import { esc } from './dom.js';
 
@@ -8,17 +13,50 @@ const ALTURA = 44; // precisa bater com --roda-item no CSS
 const pad2 = (n) => String(n).padStart(2, '0');
 const faixa = (de, ate, passo = 1) => Array.from({ length: Math.floor((ate - de) / passo) + 1 }, (_, i) => de + i * passo);
 
+/** Quantas cópias da lista: ímpar, e o bastante para um arremesso forte não chegar às pontas. */
+const copiasDe = (n) => {
+  const c = Math.max(3, Math.ceil(150 / n));
+  return c % 2 ? c : c + 1;
+};
+
 function htmlRoda(nome, rotulo, opcoes, indice) {
+  const n = opcoes.length;
+  const copias = copiasDe(n);
+  const itens = Array.from({ length: copias * n }, (_, k) =>
+    `<div class="roda-item" role="option" data-i="${k}">${esc(opcoes[k % n])}</div>`).join('');
   return `
     <div class="roda" data-roda="${nome}">
       <span class="roda-rotulo">${esc(rotulo)}</span>
       <div class="roda-janela">
         <div class="roda-faixa"></div>
-        <div class="roda-lista" data-indice="${indice}" role="listbox" aria-label="${esc(rotulo)}">
-          ${opcoes.map((texto, i) => `<div class="roda-item" role="option" data-i="${i}">${esc(texto)}</div>`).join('')}
-        </div>
+        <div class="roda-lista" data-n="${n}" data-meio="${(copias - 1) / 2}" data-indice="${indice}" role="listbox" aria-label="${esc(rotulo)}">${itens}</div>
       </div>
     </div>`;
+}
+
+/**
+ * Deixa a roda circular: quando ela para (e o dedo já saiu), se estiver fora
+ * da cópia do meio, volta para o mesmo número lá.
+ */
+function tornarCircular(lista) {
+  const n = Number(lista.dataset.n);
+  const meio = Number(lista.dataset.meio);
+  let espera = null;
+  let tocando = false;
+
+  const recentrar = () => {
+    if (tocando) return;
+    const k = Math.round(lista.scrollTop / ALTURA);
+    if (k >= meio * n && k < (meio + 1) * n) return;
+    lista.scrollTop = (meio * n + (k % n)) * ALTURA;
+  };
+  const agendar = () => { clearTimeout(espera); espera = setTimeout(recentrar, 140); };
+
+  lista.addEventListener('scroll', agendar, { passive: true });
+  lista.addEventListener('touchstart', () => { tocando = true; }, { passive: true });
+  const soltou = () => { tocando = false; agendar(); };
+  lista.addEventListener('touchend', soltou, { passive: true });
+  lista.addEventListener('touchcancel', soltou, { passive: true });
 }
 
 const htmlSeparador = () => `
@@ -63,8 +101,7 @@ export function pedirNumero({ titulo, valor, decimais = false }) {
 
     const lerRoda = (nome) => {
       const lista = fundo.querySelector(`[data-roda="${nome}"] .roda-lista`);
-      const ultimo = lista.childElementCount - 1;
-      return Math.min(ultimo, Math.max(0, Math.round(lista.scrollTop / ALTURA)));
+      return Math.max(0, Math.round(lista.scrollTop / ALTURA)) % Number(lista.dataset.n);
     };
 
     const fechar = (resultado) => {
@@ -90,7 +127,8 @@ export function pedirNumero({ titulo, valor, decimais = false }) {
 
     // Só depois de estar na tela dá para posicionar a rolagem.
     fundo.querySelectorAll('.roda-lista').forEach((lista) => {
-      lista.scrollTop = Number(lista.dataset.indice) * ALTURA;
+      lista.scrollTop = (Number(lista.dataset.meio) * Number(lista.dataset.n) + Number(lista.dataset.indice)) * ALTURA;
+      tornarCircular(lista);
     });
   });
 }

@@ -1,0 +1,77 @@
+[
+  {
+    "versao": "1.7.0",
+    "data": "2026-12-17",
+    "itens": [
+      "Novo: tela de Novidades com o histórico de versões, e botão para verificar atualizações em Ajustes.",
+      "As rodas de peso e repetições agora são circulares: depois do último número vem o primeiro, sem precisar rolar tudo de volta.",
+      "O arquivo de backup ficou legível: traz um resumo e uma seção com treinos, histórico (séries, cargas, datas) e medidas com nomes, além dos dados técnicos usados para restaurar."
+    ]
+  },
+  {
+    "versao": "1.6.0",
+    "data": "2026-12-17",
+    "itens": [
+      "Volume ajustável dos bipes, com botão de teste (Ajustes > Descanso).",
+      "Corrigido: a notificação do treino às vezes ficava com a fase antiga, mostrando \"Concluir série\" no meio de um descanso."
+    ]
+  },
+  {
+    "versao": "1.5.0",
+    "data": "2026-12-17",
+    "itens": [
+      "Bipe nos últimos 5 segundos do descanso (opcional).",
+      "Início automático da série quando o descanso chega no alvo (opcional).",
+      "Com a tela bloqueada, um aviso com som 5 segundos antes do fim do descanso.",
+      "A notificação ganhou o botão \"Concluir treino\" quando todas as séries estão feitas."
+    ]
+  },
+  {
+    "versao": "1.4.0",
+    "data": "2026-10-27",
+    "itens": [
+      "Peso e repetições agora são escolhidos em rodas, no lugar do teclado."
+    ]
+  },
+  {
+    "versao": "1.3.0",
+    "data": "2026-10-22",
+    "itens": [
+      "Dá para digitar a duração alvo dos exercícios de tempo.",
+      "Exercícios concluídos ganham um check verde."
+    ]
+  },
+  {
+    "versao": "1.2.0",
+    "data": "2026-10-20",
+    "itens": [
+      "Opção de treinar sem o timer de descanso, só registrando carga e repetições."
+    ]
+  },
+  {
+    "versao": "1.1.0",
+    "data": "2026-10-02",
+    "itens": [
+      "Abas numeradas dos exercícios no treino, com ordem livre (aparelho ocupado, por exemplo).",
+      "Efeito de vidro nos controles."
+    ]
+  },
+  {
+    "versao": "1.0.1",
+    "data": "2026-09-25",
+    "itens": [
+      "A notificação do treino sempre tem botão, mesmo sem carga e repetições."
+    ]
+  },
+  {
+    "versao": "1.0.0",
+    "data": "2026-09-25",
+    "itens": [
+      "Primeira versão: treinos A/B/C, execução do treino com séries e descanso, Início e histórico.",
+      "Ajustes para montar treinos, biblioteca com 225 exercícios e backup.",
+      "Progresso com gráficos, medidas corporais e descanso real gravado em cada série.",
+      "Notificação do treino com botões, imagens dos exercícios e catálogo online.",
+      "Treino esquecido aberto, séries extras, ordem dos treinos e lembrete de backup."
+    ]
+  }
+]

@@ -14,6 +14,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './data/versoes.json',
   './css/tokens.css',
   './css/app.css',
   './js/app.js',
@@ -33,6 +34,7 @@ const APP_SHELL = [
   './js/lib/midia.js',
   './js/lib/alerta.js',
   './js/lib/preferencias-descanso.js',
+  './js/lib/versao.js',
   './js/lib/notificacoes.js',
   './js/lib/traducao.js',
   './js/lib/treino-aberto.js',
@@ -51,6 +53,7 @@ const APP_SHELL = [
   './js/screens/sessao-detalhe.js',
   './js/screens/medidas-form.js',
   './js/screens/ajustes.js',
+  './js/screens/novidades.js',
   './js/screens/treino-editor.js',
   './js/screens/adicionar-exercicio.js',
   './js/screens/biblioteca.js',
@@ -71,7 +74,9 @@ const HOSTS_MIDIA = ['raw.githubusercontent.com']; // fotos do free-exercise-db
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_APP)
-      .then((cache) => cache.addAll(APP_SHELL))
+      // cache: 'reload' ignora o cache HTTP do navegador (o Pages guarda arquivos por 10 min):
+      // sem isso, a versão nova podia instalar com arquivos velhos.
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -147,6 +152,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
+    // A checagem de versão quer a lista da rede, não a que está no cache.
+    if (url.pathname.endsWith('/data/versoes.json') && url.searchParams.has('rede')) {
+      event.respondWith(fetch(request).catch(() => Response.error()));
+      return;
+    }
     event.respondWith(doApp(request));
   } else if (HOSTS_FONTES.includes(url.hostname)) {
     event.respondWith(dasFontes(request));
