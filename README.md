@@ -62,6 +62,14 @@ js/ui/                ícones SVG e utilidades de DOM
 js/screens/           uma tela por arquivo
 ```
 
+## Backup
+
+Em Ajustes > Backup o app baixa um `treinos-backup-AAAA-MM-DD.json` com tudo. O
+arquivo tem `resumo`, `leitura` (treinos, histórico e medidas com nomes e datas
+legíveis, só para conferir) e `dados` (os registros do banco, que são o que a
+importação lê). Importar apaga tudo e grava o conteúdo de `dados`; backups
+antigos, sem `leitura`, continuam valendo.
+
 ## Modelo de dados
 
 | store | campos | índices |
