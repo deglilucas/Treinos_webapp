@@ -225,6 +225,9 @@ async function mostrarNotificacao(desc, estado, { alerta = null } = {}) {
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Cada atualização substitui a anterior: quem ficou dormindo desiste ao acordar.
+// Voltar ao primeiro plano também invalida tudo o que estava em andamento, para
+// uma atualização lenta (disparada quando o app sumiu por um instante) não
+// mostrar a notificação depois de ela já ter sido fechada.
 let geracao = 0;
 
 /** Estado de agora, se ainda estivermos na mesma fase (e no mesmo alvo) de `desc`. */
@@ -251,7 +254,9 @@ async function atualizarNotificacao() {
       const estado = await carregarTreino(db);
       if (!estado) return fecharNotificacoes();
       const desc = await descreverFase(db, estado);
+      if (minha !== geracao) return;
       await mostrarNotificacao(desc, estado, { alerta });
+      if (minha !== geracao) return fecharNotificacoes(); // o app voltou enquanto ela era mostrada
       alerta = null;
 
       const falta = desc.alvoEm ? desc.alvoEm - Date.now() : -1;
@@ -263,7 +268,9 @@ async function atualizarNotificacao() {
         if (minha !== geracao) return;
         const agora = await aindaNaFase(db, desc);
         if (!agora) return;
-        if (!(await appVisivel())) await mostrarNotificacao(agora.desc, agora.estado, { alerta: 'Descanso acabando' });
+        if (!(await appVisivel()) && minha === geracao) {
+          await mostrarNotificacao(agora.desc, agora.estado, { alerta: 'Descanso acabando' });
+        }
       }
 
       await dormir(Math.max(0, desc.alvoEm - Date.now()));
@@ -277,7 +284,7 @@ async function atualizarNotificacao() {
         alerta = 'Série iniciada';
         continue; // mostra a fase nova e, se tiver alvo, espera por ele
       }
-      await mostrarNotificacao(agora.desc, agora.estado, { alerta: agora.desc.alerta });
+      if (minha === geracao) await mostrarNotificacao(agora.desc, agora.estado, { alerta: agora.desc.alerta });
       return;
     }
   } finally {
@@ -442,5 +449,8 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('message', (event) => {
   const tipo = event.data?.tipo;
   if (tipo === 'segundo-plano') event.waitUntil(atualizarNotificacao().catch(() => {}));
-  else if (tipo === 'primeiro-plano') event.waitUntil(fecharNotificacoes());
+  else if (tipo === 'primeiro-plano') {
+    geracao++;
+    event.waitUntil(fecharNotificacoes());
+  }
 });
