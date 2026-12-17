@@ -39,6 +39,8 @@ js/db/biblioteca.js   biblioteca de exercícios (~225, pt-BR, com apelidos)
 js/db/seed.js         grava a biblioteca e os treinos A/B/C iniciais
 js/db/repo.js         consultas e ciclo de vida da sessão
 js/lib/timer.js       timers por timestamp
+js/lib/alerta.js      bipe do alvo e contagem dos últimos segundos do descanso
+js/lib/preferencias-descanso.js  bipe e início automático (chaves em `config`)
 js/lib/datas.js       datas locais em 'YYYY-MM-DD' e rótulos pt-BR
 js/lib/midia.js       imagens de execução com fallback
 js/db/imagens.js      imagem de cada exercício da biblioteca
@@ -89,15 +91,26 @@ treino fica em `sessao.sem_descanso` e nenhuma série abre descanso (nem pela
 notificação), só carga e repetições. Dá para ligar ou desligar também no
 menu do treino.
 
+Duas preferências globais do descanso ficam em Ajustes (e no menu do treino),
+guardadas em `config`: `bipe_descanso` (um bipe por segundo nos últimos 5 s) e
+`descanso_auto` (ao chegar no alvo, o descanso faz sozinho o "Iniciar série").
+O início automático só vale se o alvo for cruzado com o app à vista (ou pela
+notificação, com o app em segundo plano); se o app estava congelado e perdeu o
+alvo, o descanso continua esperando o toque.
+
 ## Notificação do treino
 
 Ativada em Ajustes (ou no convite do primeiro treino). Com um treino rodando e
 o app em segundo plano, o service worker (`sw-treino.js`) mostra a fase atual
 com um botão: no descanso, **Iniciar série**; numa série, **Concluir série**
-(registra com o que está digitado na tela, ou com a sugestão). Ele lê e grava
+(registra com o que está digitado na tela, ou com a sugestão); com todas as
+séries feitas, **Concluir treino**. O exercício muda sozinho quando as séries
+dele acabam. Ele lê e grava
 direto no IndexedDB, seguindo as mesmas regras da tela, e avisa o app para
-redesenhar quando você volta. O bipe do alvo vem pela notificação, com
-vibração, enquanto o navegador deixa o SW acordado (uns 5 minutos). Feito
+redesenhar quando você volta. Os avisos vêm pela notificação, com som e
+vibração, enquanto o navegador deixa o SW acordado (uns 5 minutos): no alvo
+e, se o bipe estiver ligado, 5 s antes ("Descanso acabando"). Com o início
+automático, no alvo o SW faz o "Iniciar série" e mostra a série seguinte. Feito
 para Android/Chrome; no iPhone a notificação não tem botões.
 
 ## Imagens e catálogo online

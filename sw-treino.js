@@ -4,14 +4,22 @@
 //   descanso  → "Iniciar série" (fecha o descanso e grava a duração real;
 //               se a próxima série for de tempo, já começa ela)
 //   série     → "Concluir série" (registra e abre o descanso; na última do
-//               treino não há descanso, a notificação pede para concluir)
-// O bipe do alvo é agendado aqui: o SW fica acordado até o alvo, dentro do
-// limite de alguns minutos que o navegador permite.
+//               treino não há descanso)
+//   fim       → "Concluir treino" (encerra a sessão)
+// O exercício muda sozinho quando as séries dele acabam: a fila de séries
+// pendentes segue para o próximo.
+//
+// Os avisos do descanso são agendados aqui: o SW fica acordado até o alvo,
+// dentro do limite de alguns minutos que o navegador permite.
+//   - preferência "bipe": 5 s antes do alvo, uma notificação com som
+//   - preferência "iniciar sozinho": no alvo, faz o "Iniciar série"
+// As duas preferências ficam na store `config` (js/lib/preferencias-descanso.js).
 //
 // As regras espelham js/screens/sessao.js e js/db/repo.js.
 
 const TAG_TREINO = 'treino';
 const ESPERA_MAXIMA_MS = 4.5 * 60 * 1000; // o Chrome encerra eventos que passam de ~5 min
+const AVISO_ANTES_MS = 5000;              // aviso sonoro antes do fim do descanso
 const ICONE = './icons/icon-192.png';
 const BADGE = './icons/badge-96.png';
 
@@ -38,6 +46,14 @@ function transacao(db, stores, modo, fn) {
     t.oncomplete = () => resolve(saida);
     t.onabort = () => reject(t.error);
     Promise.resolve(fn(t)).then((v) => { saida = v; }, (e) => { try { t.abort(); } catch {} reject(e); });
+  });
+}
+
+async function preferencias(db) {
+  return transacao(db, ['config'], 'readonly', async (t) => {
+    const store = t.objectStore('config');
+    const [bipe, auto] = await Promise.all([pedido(store.get('bipe_descanso')), pedido(store.get('descanso_auto'))]);
+    return { bipe: bipe?.valor === true, auto: auto?.valor === true };
   });
 }
 
@@ -162,8 +178,8 @@ async function descreverFase(db, estado) {
   const proxima = fila[0];
   if (!proxima) {
     return {
-      fase: 'fim', titulo: 'Treino completo', corpo: 'Toque para abrir e concluir o treino.',
-      acoes: [], alvoEm: null, chave: 'fim',
+      fase: 'fim', titulo: 'Treino completo', corpo: 'Todas as séries foram feitas. Concluir o treino?',
+      acoes: [{ action: 'finalizar', title: 'Concluir treino' }], alvoEm: null, chave: 'fim',
     };
   }
   if (proxima.item.exercicio.tipo_registro === 'tempo') {
@@ -188,8 +204,11 @@ async function descreverFase(db, estado) {
   };
 }
 
-async function mostrarNotificacao(desc, estado, { alerta = false } = {}) {
-  await self.registration.showNotification(alerta ? `${desc.alerta} · ${desc.titulo}` : desc.titulo, {
+/** `alerta`: texto que abre o título e faz a notificação tocar de novo (som e vibração). */
+async function mostrarNotificacao(desc, estado, { alerta = null } = {}) {
+  // No descanso o título já diz "Descanso · alvo ...": o alerta sozinho basta.
+  const titulo = !alerta ? desc.titulo : desc.fase === 'descanso' ? alerta : `${alerta} · ${desc.titulo}`;
+  await self.registration.showNotification(titulo, {
     body: desc.corpo,
     tag: TAG_TREINO,
     renotify: alerta,
@@ -205,24 +224,62 @@ async function mostrarNotificacao(desc, estado, { alerta = false } = {}) {
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Mostra a fase atual e, se houver alvo por perto, espera por ele e apita. */
+// Cada atualização substitui a anterior: quem ficou dormindo desiste ao acordar.
+let geracao = 0;
+
+/** Estado de agora, se ainda estivermos na mesma fase (e no mesmo alvo) de `desc`. */
+async function aindaNaFase(db, desc) {
+  const estado = await carregarTreino(db);
+  if (!estado) return null;
+  const atual = await descreverFase(db, estado);
+  return atual.chave === desc.chave && atual.alvoEm === desc.alvoEm ? { estado, desc: atual } : null;
+}
+
+/**
+ * Mostra a fase atual e, se houver alvo por perto, espera por ele: avisa 5 s
+ * antes (descanso, se ligado), apita no alvo e, com "iniciar sozinho", começa
+ * a série. Depois de iniciar sozinho, segue para a fase seguinte (uma série de
+ * tempo também tem alvo).
+ */
 async function atualizarNotificacao() {
+  const minha = ++geracao;
   const db = await abrirBanco().catch(() => null);
   if (!db) return;
   try {
-    const estado = await carregarTreino(db);
-    if (!estado) return fecharNotificacoes();
-    const desc = await descreverFase(db, estado);
-    await mostrarNotificacao(desc, estado);
+    let alerta = null;
+    for (;;) {
+      const estado = await carregarTreino(db);
+      if (!estado) return fecharNotificacoes();
+      const desc = await descreverFase(db, estado);
+      await mostrarNotificacao(desc, estado, { alerta });
+      alerta = null;
 
-    const falta = desc.alvoEm ? desc.alvoEm - Date.now() : -1;
-    if (falta <= 0 || falta > ESPERA_MAXIMA_MS) return;
-    await dormir(falta);
-    // Só apita se ainda estiver na mesma fase (você pode ter avançado antes).
-    const agora = await carregarTreino(db);
-    if (!agora) return;
-    const descAgora = await descreverFase(db, agora);
-    if (descAgora.chave === desc.chave && !(await appVisivel())) await mostrarNotificacao(descAgora, agora, { alerta: true });
+      const falta = desc.alvoEm ? desc.alvoEm - Date.now() : -1;
+      if (falta <= 0 || falta > ESPERA_MAXIMA_MS) return;
+
+      // Aviso antes do fim do descanso.
+      if (desc.fase === 'descanso' && falta > AVISO_ANTES_MS && (await preferencias(db)).bipe) {
+        await dormir(falta - AVISO_ANTES_MS);
+        if (minha !== geracao) return;
+        const agora = await aindaNaFase(db, desc);
+        if (!agora) return;
+        if (!(await appVisivel())) await mostrarNotificacao(agora.desc, agora.estado, { alerta: 'Descanso acabando' });
+      }
+
+      await dormir(Math.max(0, desc.alvoEm - Date.now()));
+      if (minha !== geracao) return;
+      // Só avisa se ainda estiver na mesma fase (você pode ter avançado antes).
+      const agora = await aindaNaFase(db, desc);
+      if (!agora || (await appVisivel())) return;
+
+      if (agora.desc.fase === 'descanso' && (await preferencias(db)).auto) {
+        await executarAcao('iniciar', { descansoEsperado: agora.estado.sessao.descanso_inicio });
+        alerta = 'Série iniciada';
+        continue; // mostra a fase nova e, se tiver alvo, espera por ele
+      }
+      await mostrarNotificacao(agora.desc, agora.estado, { alerta: agora.desc.alerta });
+      return;
+    }
   } finally {
     db.close();
   }
@@ -256,13 +313,21 @@ async function fecharDescansoSW(t, sessao, agora) {
   sessao.descanso_serie_id = null;
 }
 
-async function executarAcao(acao) {
+/**
+ * @param {string} acao 'iniciar' | 'concluir' | 'finalizar'
+ * @param {{descansoEsperado?: number}} opcoes com `descansoEsperado`, 'iniciar' só vale se esse
+ *   descanso ainda for o que está aberto (evita iniciar duas vezes ou iniciar a série errada)
+ * @returns {Promise<{treinoConcluido: number}|undefined>} duração (ms) se o treino foi concluído
+ */
+async function executarAcao(acao, { descansoEsperado = null } = {}) {
   const db = await abrirBanco();
   try {
     const estado = await carregarTreino(db);
     if (!estado) return;
     const agora = Date.now();
     const fila = pendentes(estado);
+    let resultado;
+    if (acao === 'finalizar' && fila.length) return; // ainda há séries: botão velho
 
     // Valores sugeridos são lidos antes de abrir a transação de escrita.
     let registrar = null;
@@ -286,7 +351,14 @@ async function executarAcao(acao) {
       const sessao = await pedido(sessoes.get(estado.sessao.id));
       if (sessao?.status !== 'em_andamento') return;
 
-      if (acao === 'iniciar') {
+      if (acao === 'finalizar') {
+        await fecharDescansoSW(t, sessao, agora);
+        sessao.hora_fim = agora;
+        sessao.status = 'concluida';
+        sessao.serie_em_curso = null;
+        resultado = { treinoConcluido: Math.max(0, agora - sessao.hora_inicio - (sessao.tempo_pausado_ms || 0)) };
+      } else if (acao === 'iniciar') {
+        if (descansoEsperado != null && sessao.descanso_inicio !== descansoEsperado) return;
         await fecharDescansoSW(t, sessao, agora);
         const proxima = fila[0];
         if (proxima) sessao.item_atual = proxima.item.id;
@@ -321,17 +393,32 @@ async function executarAcao(acao) {
       sessoes.put(sessao);
     });
     await avisarApp();
+    return resultado;
   } finally {
     db.close();
   }
 }
 
-async function abrirApp(sessaoId) {
-  const url = new URL(`./#/treinar/sessao/${sessaoId ?? ''}`, self.registration.scope).href;
+/** Depois de "Concluir treino": troca a notificação por uma confirmação, sem botões. */
+async function mostrarTreinoConcluido(duracaoMs) {
+  const min = Math.round(duracaoMs / 60000);
+  const duracao = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}min` : ''}`;
+  await self.registration.showNotification('Treino concluído', {
+    body: `Duração: ${duracao}. Toque para ver no app.`,
+    tag: TAG_TREINO,
+    silent: true,
+    icon: ICONE,
+    badge: BADGE,
+    data: { hash: '#/inicio' },
+  });
+}
+
+async function abrirApp(hash) {
+  const url = new URL(`./${hash}`, self.registration.scope).href;
   const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const janela = janelas[0];
   if (janela) {
-    janela.postMessage({ tipo: 'abrir', hash: `#/treinar/sessao/${sessaoId ?? ''}` });
+    janela.postMessage({ tipo: 'abrir', hash });
     return janela.focus();
   }
   return self.clients.openWindow(url);
@@ -341,10 +428,15 @@ self.addEventListener('notificationclick', (event) => {
   const { action, notification } = event;
   if (!action) {
     notification.close();
-    event.waitUntil(abrirApp(notification.data?.sessaoId));
+    const { hash, sessaoId } = notification.data ?? {};
+    event.waitUntil(abrirApp(hash ?? `#/treinar/sessao/${sessaoId ?? ''}`));
     return;
   }
-  event.waitUntil(executarAcao(action).then(atualizarNotificacao).catch(() => {}));
+  event.waitUntil(
+    executarAcao(action)
+      .then((r) => (r?.treinoConcluido != null ? mostrarTreinoConcluido(r.treinoConcluido) : atualizarNotificacao()))
+      .catch(() => {}),
+  );
 });
 
 self.addEventListener('message', (event) => {
