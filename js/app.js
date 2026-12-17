@@ -1,10 +1,12 @@
-import { abrirDB } from './db/db.js';
+import { abrirDB, getConfig, setConfig } from './db/db.js';
 import { garantirSeed } from './db/seed.js';
 import { iniciarRouter } from './router.js';
 import { icone } from './ui/icones.js';
 import { $, esc, toast } from './ui/dom.js';
 import { iniciarNotificacoes } from './lib/notificacoes.js';
 import { verificarTreinoAberto } from './lib/treino-aberto.js';
+import { versaoEmUso, compararVersoes, verificarAtualizacao } from './lib/versao.js';
+import { ir } from './router.js';
 
 import * as inicio from './screens/inicio.js';
 import * as treinar from './screens/treinar.js';
@@ -36,9 +38,23 @@ function registrarServiceWorker() {
   const jaControlado = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW:', err));
   // Uma versão nova assumiu: oferece recarregar (os dados ficam no IndexedDB).
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (jaControlado) toast('Nova versão disponível', { rotulo: 'Atualizar', fn: () => location.reload() }, 0);
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    if (!jaControlado) return;
+    const r = await verificarAtualizacao().catch(() => null);
+    const texto = r?.estado === 'nova' ? `Versão ${r.ultima} disponível` : 'Nova versão disponível';
+    toast(texto, { rotulo: 'Atualizar', fn: () => location.reload() }, 0);
   });
+}
+
+// Depois de atualizar, avisa uma vez e leva às novidades.
+async function avisarNovidades() {
+  const atual = await versaoEmUso();
+  if (!atual) return;
+  const vista = await getConfig('versao_vista');
+  await setConfig('versao_vista', atual);
+  if (vista && compararVersoes(atual, vista) > 0) {
+    toast(`Atualizado para a versão ${atual}`, { rotulo: 'Novidades', fn: () => ir('ajustes/novidades') }, 8000);
+  }
 }
 
 async function iniciar() {
@@ -50,6 +66,7 @@ async function iniciar() {
 
   iniciarRouter($('#view'), { inicio, treinar, progresso, ajustes }, marcarAbaAtiva);
   registrarServiceWorker();
+  avisarNovidades().catch(() => {});
   // Se um botão da notificação avançou o treino, redesenha a tela atual.
   iniciarNotificacoes(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
 

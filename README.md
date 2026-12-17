@@ -21,6 +21,17 @@ No deploy, o `VERSAO` do `sw.js` vira o hash do commit, então o cache offline
 se renova sozinho. Arquivo novo do app precisa entrar em `APP_SHELL`. O app
 mostra "Nova versão disponível" quando o service worker novo assume.
 
+## Versões e novidades
+
+O número de versão e o histórico ficam em `data/versoes.json` (a mais nova
+primeiro, com `versao`, `data` e `itens` em linguagem de usuário). **Toda mudança
+que chega à `main` adiciona uma entrada no topo** (1.x.0 para novidade, 1.x.y
+para correção). Em Ajustes > Sobre o app mostra a versão em uso e o botão
+"Verificar atualizações", que busca o `versoes.json` da rede (o service worker
+deixa passar o pedido com `?rede`) e, se houver versão nova, lista o que mudou e
+atualiza. Depois de atualizar, um aviso leva à tela Novidades
+(`#/ajustes/novidades`).
+
 ## Estrutura
 
 ```
@@ -40,6 +51,8 @@ js/db/seed.js         grava a biblioteca e os treinos A/B/C iniciais
 js/db/repo.js         consultas e ciclo de vida da sessão
 js/lib/timer.js       timers por timestamp
 js/lib/alerta.js      bipe do alvo e contagem dos últimos segundos do descanso
+js/lib/versao.js      versão em uso, checagem e aplicação de atualização
+data/versoes.json     histórico de versões (fonte do número de versão)
 js/lib/preferencias-descanso.js  bipe e início automático (chaves em `config`)
 js/lib/datas.js       datas locais em 'YYYY-MM-DD' e rótulos pt-BR
 js/lib/midia.js       imagens de execução com fallback

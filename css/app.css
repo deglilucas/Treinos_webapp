@@ -1203,3 +1203,17 @@ select.entrada {
 .volume-controle { display: flex; align-items: center; gap: 12px; }
 .volume-controle input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
 .volume-valor { width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 14px; }
+
+/* Novidades e atualização */
+.novidade { margin-bottom: 12px; }
+.novidade-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.novidade-versao { margin: 0; font: 700 18px/1.2 var(--font-display); }
+.novidade-atual { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.novidade-data { margin: 2px 0 8px; font-size: 13px; color: var(--text-3); }
+.novidade-itens { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.novidade-itens li + li { margin-top: 4px; }
+.resultado-atualizacao { font-size: 14px; color: var(--text-2); }
+.resultado-atualizacao:empty { display: none; }
+.resultado-atualizacao .botao { margin-top: 12px; }
+.novidade-resumo { margin: 8px 0 4px; }
+.novidade-resumo .novidade-data { margin: 0 0 4px; font-weight: 600; color: var(--text-2); }

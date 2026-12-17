@@ -21,6 +21,9 @@ import * as adicionarExercicio from './adicionar-exercicio.js';
 import * as biblioteca from './biblioteca.js';
 import * as formExercicio from './exercicio-form.js';
 import * as catalogo from './catalogo.js';
+import * as novidades from './novidades.js';
+import { htmlItensVersao } from './novidades.js';
+import { versaoEmUso, verificarAtualizacao, aplicarAtualizacao } from '../lib/versao.js';
 
 export async function render(view, rota) {
   const [sub, id, acao] = rota.params;
@@ -28,6 +31,7 @@ export async function render(view, rota) {
   if (sub === 'treino' && id) return editorTreino.render(view, id);
   if (sub === 'exercicios') return biblioteca.render(view);
   if (sub === 'catalogo') return catalogo.render(view, rota.query);
+  if (sub === 'novidades') return novidades.render(view);
   if (sub === 'exercicio' && id) return formExercicio.render(view, id, rota.query);
   ordenando = false; // entrar na aba sempre começa fora do modo de ordenar
   await principal(view);
@@ -39,8 +43,8 @@ let ordenando = false;
 let pararDeObservarPermissao = null;
 
 async function principal(view) {
-  const [treinos, exercicios, ultimoBackup, prefsDescanso] = await Promise.all([
-    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'), lerPreferenciasDescanso(),
+  const [treinos, exercicios, ultimoBackup, prefsDescanso, versao] = await Promise.all([
+    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'), lerPreferenciasDescanso(), versaoEmUso(),
   ]);
   const contagens = await Promise.all(
     treinos.map((t) => getAllPorIndice('treino_exercicios', 'treino_id', t.id).then((l) => l.length)),
@@ -142,7 +146,27 @@ async function principal(view) {
         <button type="button" class="botao" id="importar">${icone('enviar')}Importar</button>
       </div>
       <input type="file" id="arquivo-backup" accept="application/json,.json" hidden>
-    </div>`;
+    </div>
+
+    <h2 class="rotulo-secao">Sobre</h2>
+    <div class="card">
+      <div class="linha-opcao">
+        <div class="item-texto">
+          <div class="item-titulo">Treinos</div>
+          <div class="item-sub">Versão ${esc(versao ?? '?')}</div>
+        </div>
+        <button type="button" class="botao botao-compacto" id="verificar-atualizacao">Verificar atualizações</button>
+      </div>
+      <div id="resultado-atualizacao" class="resultado-atualizacao" aria-live="polite"></div>
+    </div>
+    <a class="item-historico item-link" href="#/ajustes/novidades">
+      <div class="selo">${icone('relogio')}</div>
+      <div class="item-texto">
+        <div class="item-titulo">Novidades</div>
+        <div class="item-sub">O que mudou em cada versão</div>
+      </div>
+      ${icone('avancar')}
+    </a>`;
 
   view.querySelectorAll('[data-preferencia]').forEach((botao) => {
     botao.onclick = async () => {
@@ -223,6 +247,30 @@ async function principal(view) {
       toast('Notificação de teste enviada');
     } catch (err) {
       toast(`Não deu pra mostrar: ${err.message}`);
+    }
+  };
+
+  const botaoVerificar = $('#verificar-atualizacao', view);
+  const resultadoAtualizacao = $('#resultado-atualizacao', view);
+  botaoVerificar.onclick = async () => {
+    botaoVerificar.disabled = true;
+    resultadoAtualizacao.textContent = 'Verificando...';
+    const r = await verificarAtualizacao();
+    botaoVerificar.disabled = false;
+    if (r.estado === 'sem-rede') {
+      resultadoAtualizacao.textContent = 'Sem conexão. Tente de novo quando estiver online.';
+    } else if (r.estado === 'atual') {
+      resultadoAtualizacao.textContent = `Você está na versão mais recente (${r.versao}).`;
+    } else {
+      resultadoAtualizacao.innerHTML = `
+        <p class="texto-apoio"><strong>Versão ${esc(r.ultima)} disponível.</strong> Você está na ${esc(r.versao)}.</p>
+        ${r.novidades.map((v) => `<div class="novidade-resumo"><div class="novidade-data">${esc(v.versao)}</div>${htmlItensVersao(v)}</div>`).join('')}
+        <button type="button" class="botao botao-primario" id="aplicar-atualizacao">Atualizar agora</button>`;
+      $('#aplicar-atualizacao', view).onclick = (e) => {
+        e.currentTarget.disabled = true;
+        e.currentTarget.textContent = 'Atualizando...';
+        aplicarAtualizacao();
+      };
     }
   };
 
