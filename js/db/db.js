@@ -38,7 +38,13 @@ export async function tx(stores, modo, fn) {
   return new Promise((resolve, reject) => {
     const t = db.transaction(stores, modo);
     let resultado;
-    t.oncomplete = () => resolve(resultado);
+    t.oncomplete = () => {
+      resolve(resultado);
+      // Quem acompanha o treino (notificação nativa) sincroniza depois de qualquer gravação nele.
+      if (modo === 'readwrite' && [].concat(stores).some((s) => s === 'sessoes' || s === 'series_registradas')) {
+        document.dispatchEvent(new Event('pulse-dados'));
+      }
+    };
     t.onabort = () => reject(t.error ?? new Error('Transação abortada'));
     Promise.resolve()
       .then(() => fn(t))

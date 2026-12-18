@@ -74,6 +74,8 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png',
   './icons/badge-96.png',
   './sw-treino.js',
+  './js/lib/treino-motor.js',
+  './js/lib/treino-nativo.js',
 ];
 
 const HOSTS_FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];

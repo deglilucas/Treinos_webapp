@@ -1,5 +1,16 @@
 [
   {
+    "versao": "1.10.0",
+    "data": "2026-12-18",
+    "itens": [
+      "App Android: o treino agora funciona com a tela bloqueada. A notificação fica fixa com o descanso ou a série atual, uma contagem regressiva e os botões para iniciar a série, concluir a série e concluir o treino.",
+      "App Android: com a tela bloqueada, os bipes dos últimos 5 segundos e o aviso do alvo tocam mesmo com o celular no vibrar, e a música (Spotify, por exemplo) abaixa enquanto eles soam. O celular também vibra no alvo.",
+      "App Android: com \"Iniciar a série sozinho\" ligado, a série começa sozinha no fim do descanso mesmo com a tela bloqueada, sem limite de tempo.",
+      "Novo em Ajustes (só no app Android): escolher se os bipes da tela bloqueada usam o volume de alarme ou o de mídia do celular, com botão Testar.",
+      "Na primeira vez, o Android pede permissão para mostrar notificações. Sem ela, o treino segue normal, só sem a notificação."
+    ]
+  },
+  {
     "versao": "1.9.1",
     "data": "2026-12-18",
     "itens": [

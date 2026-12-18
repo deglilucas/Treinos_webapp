@@ -2,8 +2,11 @@
 // O áudio só pode ser liberado a partir de um toque do usuário, por isso
 // prepararAudio() é chamado ao registrar uma série.
 
+import { ehNativo, plugin } from './plataforma.js';
+
 let ctx;
 let volume = 0.8; // 0..1, escolhido em Ajustes
+let canal = 'alarme'; // só no APK: de qual volume do aparelho vêm os bipes da tela bloqueada
 
 /** @param {number} porcento 10..100 */
 export function definirVolume(porcento) {
@@ -40,8 +43,17 @@ export function alertar() {
   [0, 0.28].forEach((atraso) => bipe(t + atraso, 0.2, 880));
 }
 
+export function definirCanal(novo) {
+  canal = novo === 'midia' ? 'midia' : 'alarme';
+}
+
 /** Para ouvir o volume em Ajustes: um bipe da contagem e o aviso do alvo. */
 export function testarBipes() {
+  // No APK o teste usa o som nativo, o mesmo que toca com a tela bloqueada.
+  if (ehNativo()) {
+    plugin('PulseTreino').testarBipe({ volume: Math.round(volume * 100), canal }).catch(() => {});
+    return;
+  }
   prepararAudio();
   if (!ctx) return;
   agendarContagem(1000, 1);
