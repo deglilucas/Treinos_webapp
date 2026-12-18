@@ -45,7 +45,7 @@ public class TreinoService extends Service {
     static final String A_ALARME = "io.github.deglilucas.pulse.ALARME";
     static final String A_CONCLUIDO = "io.github.deglilucas.pulse.CONCLUIDO";
 
-    static final String CANAL_TREINO = "treino";
+    static final String CANAL_TREINO = "treino_andamento";
     static final String CANAL_AVISOS = "treino_avisos";
     static final int ID_TREINO = 4101;
     static final int ID_AVISO = 4102;
@@ -174,7 +174,8 @@ public class TreinoService extends Service {
             .setContentIntent(aoTocar)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setColor(0xFF2A4DD7)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
@@ -203,19 +204,29 @@ public class TreinoService extends Service {
     static void criarCanais(Context contexto) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = contexto.getSystemService(NotificationManager.class);
-        if (nm == null || nm.getNotificationChannel(CANAL_TREINO) != null) return;
-        NotificationChannel treino = new NotificationChannel(CANAL_TREINO, "Treino em andamento", NotificationManager.IMPORTANCE_LOW);
-        treino.setDescription("Descanso e série atuais, com botões para avançar");
-        treino.setSound(null, null);
-        treino.enableVibration(false);
-        treino.setShowBadge(false);
-        treino.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(treino);
+        if (nm == null) return;
+        // O canal antigo ("treino", importância baixa) era tratado como silencioso e a One UI o escondia
+        // da tela de bloqueio. A importância de um canal não sobe depois de criado: por isso um canal novo.
+        if (nm.getNotificationChannel("treino") != null) nm.deleteNotificationChannel("treino");
 
-        NotificationChannel avisos = new NotificationChannel(CANAL_AVISOS, "Avisos do treino", NotificationManager.IMPORTANCE_DEFAULT);
-        avisos.setDescription("Treino concluído e teste de notificação");
-        avisos.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(avisos);
+        if (nm.getNotificationChannel(CANAL_TREINO) == null) {
+            // Importância padrão para aparecer na tela de bloqueio como app em andamento; sem som nem
+            // vibração, porque quem apita são os bipes do serviço.
+            NotificationChannel treino = new NotificationChannel(CANAL_TREINO, "Treino em andamento", NotificationManager.IMPORTANCE_DEFAULT);
+            treino.setDescription("Descanso e série atuais, com botões para avançar");
+            treino.setSound(null, null);
+            treino.enableVibration(false);
+            treino.enableLights(false);
+            treino.setShowBadge(false);
+            treino.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(treino);
+        }
+        if (nm.getNotificationChannel(CANAL_AVISOS) == null) {
+            NotificationChannel avisos = new NotificationChannel(CANAL_AVISOS, "Avisos do treino", NotificationManager.IMPORTANCE_DEFAULT);
+            avisos.setDescription("Treino concluído e teste de notificação");
+            avisos.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(avisos);
+        }
     }
 
     // ---------- Alarmes ----------
