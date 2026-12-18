@@ -31,7 +31,10 @@ export function aplicarTema(escolha) {
   // No APK, os ícones da barra de status e de navegação acompanham o tema do app, não o do aparelho.
   // (Estilo DARK = ícones claros, para fundo escuro.)
   if (ehNativo()) {
-    plugin('SystemBars').setStyle({ style: temaEfetivo(escolha) === 'noite' ? 'DARK' : 'LIGHT' }).catch(() => {});
+    // Cosmético: se o plugin falhar, o app abre do mesmo jeito.
+    try {
+      plugin('SystemBars').setStyle({ style: temaEfetivo(escolha) === 'noite' ? 'DARK' : 'LIGHT' }).catch(() => {});
+    } catch { /* sem plugin */ }
   }
 }
 

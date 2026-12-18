@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.9.1",
+    "data": "2026-12-18",
+    "itens": [
+      "Corrigido: o app Android abria com a mensagem \"Não foi possível abrir o banco local\". Era uma falha ao falar com a parte nativa do aparelho; agora o app abre normalmente."
+    ]
+  },
+  {
     "versao": "1.9.0",
     "data": "2026-12-18",
     "itens": [
