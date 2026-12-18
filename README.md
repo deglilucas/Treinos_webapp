@@ -20,7 +20,9 @@ Não se constrói o APK no computador: o workflow `.github/workflows/apk.yml` fa
   e publica o release `v<versão>` com o arquivo `pulse.apk`. O `versionName` e o `versionCode`
   saem do número da versão (`1.9.0` vira `10900`).
 - Push em branch `claude/**`: só confere que o build funciona (artefato de teste, sem release).
-- No app, Ajustes > Verificar atualizações lê o último release e baixa o `pulse.apk`.
+- No app, Ajustes > Verificar atualizações lê o último release; Atualizar agora baixa o `pulse.apk` dentro do app
+  (só de `github.com/deglilucas/Treinos_webapp/releases/download/`) e abre o instalador do Android. Precisa da
+  permissão "instalar apps desconhecidos" para o Pulse, que o app pede na primeira vez.
 - A chave de assinatura fica nos segredos do repositório (`PULSE_KEYSTORE_BASE64`,
   `PULSE_KEYSTORE_PASSWORD`, `PULSE_KEY_ALIAS`, `PULSE_KEY_PASSWORD`). Nunca no código.
   Quem perde a chave não consegue mais publicar atualizações que instalem por cima.
@@ -76,7 +78,7 @@ index.html            shell do app (tabbar + área das telas)
 manifest.json         instalação como app
 sw.js                 cache offline: app shell, fontes e imagens
 sw-treino.js          notificação do treino com botões (importado pelo sw.js)
-css/tokens.css        tokens do design system Pulse (temas claro e noite) + apelidos do CSS antigo
+css/tokens.css        tokens do design system Pulse (temas claro e noite) + áreas seguras
 css/app.css           componentes e telas
 icons/                ícones do app (svg + png), vindos do design system
 img/                  símbolo do logo (claro e noite)

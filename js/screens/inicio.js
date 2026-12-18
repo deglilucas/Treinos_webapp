@@ -1,7 +1,8 @@
-// Tela Início: calendário do mês, histórico recente e atalho para o treino do dia.
+// Tela Início: card de destaque com o treino do dia, calendário do mês e histórico recente.
 
 import {
   listarTreinos, sessoesEntre, historicoRecente, sugerirTreino, nomeCompletoTreino, iniciarSessao,
+  exerciciosDoTreino, ultimaSessaoDoTreino,
 } from '../db/repo.js';
 import {
   chaveData, deChave, semanaDe, rotuloDia, rotuloIntervalo, diasEntre,
@@ -92,6 +93,29 @@ function itemHistorico(item, treinosPorId) {
     </a>`;
 }
 
+/** Card de destaque: o treino de hoje e o botão coral de iniciar ou continuar. */
+function destaqueHoje(sugestao, acao, qtdExercicios, ultima) {
+  if (!sugestao?.treino) {
+    return `
+      <section class="card vazio-treino" aria-label="Treino de hoje">
+        <h2 class="item-titulo">Nenhum treino montado ainda</h2>
+        <p class="texto-apoio">Monte seus treinos para começar a registrar.</p>
+        <button type="button" class="botao botao-primario" id="acao-principal">${esc(acao.rotulo)}</button>
+      </section>`;
+  }
+  const { treino, sessao } = sugestao;
+  const overline = !sessao ? 'Treino de hoje' : sessao.pausado_em ? 'Treino pausado' : 'Treino em andamento';
+  const meta = `${plural(qtdExercicios, 'exercício', 'exercícios')} · ${ultima ? `última vez: ${rotuloDia(ultima.data).toLowerCase()}` : 'ainda não feito'}`;
+  return `
+    <section class="card-destaque" aria-label="Treino de hoje">
+      <p class="destaque-overline">${overline}</p>
+      <h2 class="destaque-titulo">${esc(nomeCompletoTreino(treino))}</h2>
+      <p class="destaque-meta">${esc(meta)}</p>
+      ${sessao ? '' : HTML_OPCAO_DESCANSO}
+      <button type="button" class="botao botao-acento" id="acao-principal">${esc(acao.rotulo)}</button>
+    </section>`;
+}
+
 function acaoPrincipal(sugestao) {
   if (!sugestao?.treino) {
     return { legenda: 'Nenhum treino montado ainda', rotulo: 'Montar meus treinos', executar: () => ir('ajustes') };
@@ -100,11 +124,11 @@ function acaoPrincipal(sugestao) {
   if (sugestao.sessao) {
     const destino = `treinar/sessao/${sugestao.sessao.id}`;
     const legenda = sugestao.sessao.pausado_em ? `${nome} · pausado` : `${nome} · em andamento`;
-    return { legenda, rotulo: 'Retomar treino', executar: () => ir(destino) };
+    return { legenda, rotulo: 'Continuar treino', executar: () => ir(destino) };
   }
   return {
     legenda: nome,
-    rotulo: 'Iniciar treino de hoje',
+    rotulo: 'Iniciar treino',
     executar: async ({ semDescanso }) => {
       const sessao = await iniciarSessao(sugestao.treino.id, { semDescanso });
       ir(`treinar/sessao/${sessao.id}`);
@@ -125,10 +149,14 @@ export async function render(view, rota) {
   ]);
   const treinosPorId = Object.fromEntries(treinos.map((t) => [t.id, t]));
   const acao = acaoPrincipal(sugestao);
+  const [itensHoje, ultimaHoje] = sugestao?.treino
+    ? await Promise.all([exerciciosDoTreino(sugestao.treino.id), ultimaSessaoDoTreino(sugestao.treino.id)])
+    : [[], null];
 
-  view.classList.add('com-acao');
+  view.classList.remove('com-acao');
   view.innerHTML = `
-    <header class="cabecalho">
+    ${destaqueHoje(sugestao, acao, itensHoje.length, ultimaHoje)}
+    <header class="cabecalho cabecalho-mes">
       <div>
         <h1 class="titulo" id="titulo-mes"></h1>
         <p class="subtitulo" id="resumo-mes"></p>
@@ -150,11 +178,7 @@ export async function render(view, rota) {
         : '<div class="vazio">Seus treinos concluídos aparecem aqui.</div>'}
     </div>
 
-    <div class="acao-fixa">
-      <div class="acao-legenda">${esc(acao.legenda)}</div>
-      ${sugestao?.treino && !sugestao.sessao ? HTML_OPCAO_DESCANSO : ''}
-      <button type="button" class="botao botao-acento" id="acao-principal">${esc(acao.rotulo)}</button>
-    </div>`;
+    `;
 
   await desenharCalendario(view, treinosPorId);
 

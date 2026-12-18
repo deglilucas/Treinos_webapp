@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.12.0",
+    "data": "2026-12-18",
+    "itens": [
+      "Novo: card de destaque no Início, com o treino de hoje, a opção de timer de descanso e o botão coral para iniciar ou continuar o treino (no lugar do botão fixo embaixo).",
+      "App Android: a atualização agora é feita dentro do app. Ajustes > Verificar atualizações > Atualizar agora baixa a nova versão com a porcentagem e abre o instalador do Android; é só confirmar. Na primeira vez o Android pede para permitir que o Pulse instale apps.",
+      "Por baixo: o visual passou a usar só os nomes do design system Pulse, sem os apelidos antigos. A aparência não muda."
+    ]
+  },
+  {
     "versao": "1.11.0",
     "data": "2026-12-18",
     "itens": [

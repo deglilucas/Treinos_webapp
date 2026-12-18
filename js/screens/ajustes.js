@@ -335,15 +335,35 @@ async function principal(view) {
       resultadoAtualizacao.innerHTML = `
         <p class="texto-apoio"><strong>Versão ${esc(r.ultima)} disponível.</strong> Você está na ${esc(r.versao)}.</p>
         ${r.novidades.map((v) => `<div class="novidade-resumo"><div class="novidade-data">${esc(v.versao)}</div>${htmlItensVersao(v)}</div>`).join('')}
-        ${ehNativo() && !r.apkUrl ? '<p class="texto-apoio fraco">O arquivo da nova versão ainda está sendo preparado. Tente de novo em alguns minutos.</p>' : `<button type="button" class="botao botao-primario" id="aplicar-atualizacao">${ehNativo() ? 'Baixar atualização' : 'Atualizar agora'}</button>`}
-        ${ehNativo() ? '<p class="texto-apoio fraco">Depois de baixar, toque no arquivo para instalar por cima. Seus treinos ficam. Se o Android pedir, permita instalar apps deste navegador.</p>' : ''}`;
+        ${ehNativo() && !r.apkUrl ? '<p class="texto-apoio fraco">O arquivo da nova versão ainda está sendo preparado. Tente de novo em alguns minutos.</p>' : `<button type="button" class="botao botao-primario" id="aplicar-atualizacao">Atualizar agora</button>`}
+        ${ehNativo() ? '<p class="texto-apoio fraco" id="dica-atualizacao">O app baixa a nova versão e abre o instalador do Android: é só confirmar. Seus treinos ficam. Na primeira vez, o Android pede para permitir que o Pulse instale apps.</p>' : ''}`;
       const aplicar = $('#aplicar-atualizacao', view);
-      if (aplicar) aplicar.onclick = (e) => {
+      if (aplicar) aplicar.onclick = async (e) => {
+        const botao = e.currentTarget;
         if (!ehNativo()) {
-          e.currentTarget.disabled = true;
-          e.currentTarget.textContent = 'Atualizando...';
+          botao.disabled = true;
+          botao.textContent = 'Atualizando...';
+          aplicarAtualizacao(r.apkUrl);
+          return;
         }
-        aplicarAtualizacao(r.apkUrl);
+        botao.disabled = true;
+        botao.textContent = 'Preparando...';
+        try {
+          const andamento = await aplicarAtualizacao(r.apkUrl, (feito, total) => {
+            botao.textContent = total > 0 ? `Baixando ${Math.round((feito * 100) / total)}%` : 'Baixando...';
+          });
+          if (andamento === 'permissao') {
+            botao.disabled = false;
+            botao.textContent = 'Atualizar agora';
+            $('#dica-atualizacao', view).textContent = 'Na tela que abriu, ative "Permitir desta fonte" para o Pulse, volte aqui e toque em Atualizar agora de novo.';
+          } else {
+            botao.textContent = 'Abrindo o instalador...';
+          }
+        } catch (err) {
+          botao.disabled = false;
+          botao.textContent = 'Tentar de novo';
+          toast(`Não deu para baixar: ${err.message}`);
+        }
       };
     }
   };
