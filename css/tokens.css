@@ -169,23 +169,9 @@
   --text-metric-md: 800 28px/32px var(--font-numeric);
   --text-metric-sm: 700 20px/24px var(--font-numeric);
 
-  /* Apelidos: nomes antigos do app apontando para os tokens Pulse. */
-  --surface-2: var(--surface-raised);
-  --text: var(--ink);
-  --text-2: var(--ink-muted);
-  --text-3: var(--ink-muted);
-  --accent-soft: var(--primary-subtle);
-  --accent-line: color-mix(in srgb, var(--link) 45%, transparent);
-  --success-soft: var(--success-subtle);
-  --success-line: color-mix(in srgb, var(--success) 45%, transparent);
-  --danger-soft: var(--danger-subtle);
-  --font-display: var(--font-sans);
-  --font-body: var(--font-sans);
-  --radius-card: var(--radius-lg);
-  --radius-inner: var(--radius-md);
-  --radius-btn: var(--radius-md);
-  --gutter: var(--space-5);
-  --tabbar-h: var(--space-16);
+  /* Tokens do app (fora do design system): contorno suave de seleção e áreas seguras. */
+  --link-borda: color-mix(in srgb, var(--link) 45%, transparent);
+  --success-borda: color-mix(in srgb, var(--success) 45%, transparent);
   /* No APK, o Capacitor injeta --safe-area-inset-* quando a WebView não entrega o env(). */
   --safe-top: env(safe-area-inset-top, var(--safe-area-inset-top, 0px));
   --safe-bottom: env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px));

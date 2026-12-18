@@ -73,13 +73,21 @@ export async function verificarAtualizacao() {
 
 /**
  * Web: busca os arquivos novos (service worker) e recarrega o app quando eles assumirem.
- * APK: abre o download do pulse.apk; depois é tocar no arquivo para instalar por cima
- * (a assinatura é a mesma, então os dados ficam).
+ * APK: baixa o pulse.apk dentro do app e abre o instalador do Android; é só confirmar,
+ * e a instalação vai por cima (a assinatura é a mesma, então os dados ficam).
  */
-export async function aplicarAtualizacao(apkUrl) {
+export async function aplicarAtualizacao(apkUrl, aoProgresso) {
   if (ehNativo()) {
-    if (apkUrl) await plugin('Browser').open({ url: apkUrl });
-    return;
+    if (!apkUrl) return 'sem-arquivo';
+    const nativo = plugin('PulseTreino');
+    // Primeira vez: o Android exige que o usuário permita ao Pulse instalar apps (tela própria).
+    if (!(await nativo.podeInstalar()).permitido) {
+      await nativo.abrirPermissaoInstalar();
+      return 'permissao';
+    }
+    window.__pulseAtualizacao = { progresso: aoProgresso };
+    await nativo.baixarAtualizacao({ url: apkUrl }); // resolve quando o instalador do Android abre
+    return 'instalando';
   }
   const reg = await navigator.serviceWorker?.getRegistration();
   if (!reg) return location.reload();
