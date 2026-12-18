@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.9.0",
+    "data": "2026-12-18",
+    "itens": [
+      "Novo: versão para Android (APK), com o mesmo visual e os mesmos treinos do app web. O arquivo fica na página de Releases do projeto no GitHub.",
+      "No APK, Ajustes > Verificar atualizações compara com o último release e baixa o novo arquivo; depois é só tocar nele para instalar por cima, sem perder os treinos.",
+      "No APK, exportar o backup abre o menu de compartilhar (Drive, e-mail, WhatsApp, Arquivos).",
+      "Por enquanto, a notificação do treino com a tela bloqueada só funciona na versão web. No APK ela chega na próxima etapa."
+    ]
+  },
+  {
     "versao": "1.8.0",
     "data": "2026-12-18",
     "itens": [

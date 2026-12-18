@@ -11,6 +11,24 @@ cor chapada com contorno de 2px. O tema segue o do aparelho; Ajustes > Aparênci
 Regras importantes: o coral (`--accent`) é só para iniciar ou continuar treino, e coral em
 texto ou barra usa `--accent-strong`. Nunca escreva hex em CSS de tela.
 
+## APK Android (Capacitor)
+
+O mesmo código web vira um app Android com o Capacitor (`io.github.deglilucas.pulse`).
+Não se constrói o APK no computador: o workflow `.github/workflows/apk.yml` faz isso.
+
+- Push na `main` com uma versão nova no topo de `data/versoes.json`: o workflow compila, assina
+  e publica o release `v<versão>` com o arquivo `pulse.apk`. O `versionName` e o `versionCode`
+  saem do número da versão (`1.9.0` vira `10900`).
+- Push em branch `claude/**`: só confere que o build funciona (artefato de teste, sem release).
+- No app, Ajustes > Verificar atualizações lê o último release e baixa o `pulse.apk`.
+- A chave de assinatura fica nos segredos do repositório (`PULSE_KEYSTORE_BASE64`,
+  `PULSE_KEYSTORE_PASSWORD`, `PULSE_KEY_ALIAS`, `PULSE_KEY_PASSWORD`). Nunca no código.
+  Quem perde a chave não consegue mais publicar atualizações que instalem por cima.
+
+Dentro do APK não há service worker (os arquivos vão no pacote): `js/lib/plataforma.js` detecta
+o ambiente. Para rodar o Capacitor localmente é preciso Node 24. `npm run sync` copia o web para
+`www/` e atualiza o projeto em `android/`.
+
 ## Rodando local
 
 Qualquer servidor estático serve (service worker exige `http://localhost` ou HTTPS):
@@ -52,6 +70,7 @@ css/app.css           componentes e telas
 icons/                ícones do app (svg + png), vindos do design system
 img/                  símbolo do logo (claro e noite)
 fonts/                Plus Jakarta Sans (variável, OFL), embutida para funcionar offline
+js/lib/plataforma.js navegador ou APK, e acesso aos plugins nativos
 js/lib/tema.js        tema automático/claro/noite (config `tema` + espelho no localStorage)
 js/app.js             boot: abre banco, seed, rotas, service worker
 js/router.js          rotas por hash (#/inicio, #/treinar/...)

@@ -5,6 +5,7 @@ import { icone } from './ui/icones.js';
 import { $, esc, toast } from './ui/dom.js';
 import { iniciarNotificacoes } from './lib/notificacoes.js';
 import { iniciarTema } from './lib/tema.js';
+import { ehNativo } from './lib/plataforma.js';
 import { verificarTreinoAberto } from './lib/treino-aberto.js';
 import { versaoEmUso, compararVersoes, verificarAtualizacao } from './lib/versao.js';
 import { ir } from './router.js';
@@ -35,7 +36,8 @@ function marcarAbaAtiva(rota) {
 }
 
 function registrarServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  // No APK os arquivos já vêm no pacote; quem atualiza é o download da nova versão.
+  if (ehNativo() || !('serviceWorker' in navigator)) return;
   const jaControlado = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW:', err));
   // Uma versão nova assumiu: oferece recarregar (os dados ficam no IndexedDB).

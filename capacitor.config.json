@@ -1,0 +1,16 @@
+{
+  "appId": "io.github.deglilucas.pulse",
+  "appName": "Pulse",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0A1931"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

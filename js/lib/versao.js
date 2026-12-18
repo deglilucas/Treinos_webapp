@@ -6,7 +6,10 @@
 // a "mais recente" vem da rede (o service worker deixa passar o pedido com
 // ?rede, em vez de responder do cache).
 
+import { ehNativo, plugin } from './plataforma.js';
+
 const ARQUIVO = './data/versoes.json';
+const REPO = 'deglilucas/Treinos_webapp';
 
 // Lido uma vez, na abertura: reflete o código que está de fato rodando, mesmo
 // que o service worker troque os arquivos em segundo plano depois.
@@ -34,24 +37,50 @@ export function compararVersoes(a, b) {
 }
 
 /**
- * @returns {Promise<{estado: 'atual'|'nova'|'sem-rede', versao: string|null, ultima?: string, novidades?: object[]}>}
+ * No APK, a versão mais nova é a do último release do GitHub (o workflow publica o
+ * pulse.apk a cada versão nova em data/versoes.json). O histórico com as novidades
+ * vem do versoes.json daquela mesma versão.
+ */
+async function versoesDoRelease() {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+  if (r.status === 404) return { versoes: [], apkUrl: null }; // ainda não há release
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const release = await r.json();
+  const apkUrl = release.assets?.find((a) => a.name === 'pulse.apk')?.browser_download_url ?? null;
+  const h = await fetch(`https://raw.githubusercontent.com/${REPO}/${release.tag_name}/data/versoes.json`, { cache: 'no-store' });
+  if (!h.ok) throw new Error(`HTTP ${h.status}`);
+  return { versoes: await h.json(), apkUrl };
+}
+
+/**
+ * @returns {Promise<{estado: 'atual'|'nova'|'sem-rede', versao: string|null, ultima?: string, novidades?: object[], apkUrl?: string|null}>}
  *   novidades: as versões mais novas que a em uso, da mais nova para a mais antiga
  */
 export async function verificarAtualizacao() {
   const versao = await versaoEmUso();
   let rede;
+  let apkUrl = null;
   try {
-    rede = await versoesDaRede();
+    if (ehNativo()) ({ versoes: rede, apkUrl } = await versoesDoRelease());
+    else rede = await versoesDaRede();
   } catch {
     return { estado: 'sem-rede', versao };
   }
   const ultima = rede[0]?.versao;
   if (!ultima || !versao || compararVersoes(ultima, versao) <= 0) return { estado: 'atual', versao, ultima };
-  return { estado: 'nova', versao, ultima, novidades: rede.filter((v) => compararVersoes(v.versao, versao) > 0) };
+  return { estado: 'nova', versao, ultima, apkUrl, novidades: rede.filter((v) => compararVersoes(v.versao, versao) > 0) };
 }
 
-/** Busca os arquivos novos (service worker) e recarrega o app quando eles assumirem. */
-export async function aplicarAtualizacao() {
+/**
+ * Web: busca os arquivos novos (service worker) e recarrega o app quando eles assumirem.
+ * APK: abre o download do pulse.apk; depois é tocar no arquivo para instalar por cima
+ * (a assinatura é a mesma, então os dados ficam).
+ */
+export async function aplicarAtualizacao(apkUrl) {
+  if (ehNativo()) {
+    if (apkUrl) await plugin('Browser').open({ url: apkUrl });
+    return;
+  }
   const reg = await navigator.serviceWorker?.getRegistration();
   if (!reg) return location.reload();
   const trocou = new Promise((resolve) => {

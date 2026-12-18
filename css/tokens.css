@@ -186,6 +186,7 @@
   --radius-btn: var(--radius-md);
   --gutter: var(--space-5);
   --tabbar-h: var(--space-16);
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* No APK, o Capacitor injeta --safe-area-inset-* quando a WebView não entrega o env(). */
+  --safe-top: env(safe-area-inset-top, var(--safe-area-inset-top, 0px));
+  --safe-bottom: env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px));
 }

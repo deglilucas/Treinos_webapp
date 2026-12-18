@@ -4,11 +4,13 @@
 // se um botão da notificação mudou o treino.
 
 import { getConfig, setConfig } from '../db/db.js';
+import { ehNativo } from './plataforma.js';
 
 let ativado = false;       // cache da preferência, lido no boot (o evento de saída não pode esperar o banco)
 let mudouLaFora = false;   // um botão da notificação mexeu no treino enquanto o app estava escondido
 
-export const suportado = () => 'Notification' in window && 'serviceWorker' in navigator;
+// No APK, a notificação do treino será nativa (próxima etapa); a do navegador não vale lá.
+export const suportado = () => !ehNativo() && 'Notification' in window && 'serviceWorker' in navigator;
 export const permissao = () => (suportado() ? Notification.permission : 'sem-suporte');
 export const estaAtivado = () => ativado && permissao() === 'granted';
 export const preferenciaLigada = () => ativado;
