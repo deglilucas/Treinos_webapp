@@ -6,6 +6,7 @@ import { $, esc, toast } from './ui/dom.js';
 import { iniciarNotificacoes } from './lib/notificacoes.js';
 import { iniciarTema } from './lib/tema.js';
 import { ehNativo } from './lib/plataforma.js';
+import { baixarEmSegundoPlano } from './lib/imagens-offline.js';
 import { verificarTreinoAberto } from './lib/treino-aberto.js';
 import { versaoEmUso, compararVersoes, verificarAtualizacao } from './lib/versao.js';
 import { ir } from './router.js';
@@ -71,6 +72,7 @@ async function iniciar() {
   iniciarRouter($('#view'), { inicio, treinar, progresso, ajustes }, marcarAbaAtiva);
   registrarServiceWorker();
   avisarNovidades().catch(() => {});
+  baixarEmSegundoPlano();
   // Se um botão da notificação avançou o treino, redesenha a tela atual.
   iniciarNotificacoes(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
 
