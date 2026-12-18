@@ -67,8 +67,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # O runner já traz o Android SDK; aqui só aceita as licenças e garante a plataforma.
+      - name: Android SDK
         if: steps.d.outputs.construir == 'true'
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37"
 
       - name: Empacotar o app web
         if: steps.d.outputs.construir == 'true'
