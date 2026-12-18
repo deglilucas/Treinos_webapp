@@ -153,7 +153,7 @@ export async function render(view, rota) {
     <div class="acao-fixa">
       <div class="acao-legenda">${esc(acao.legenda)}</div>
       ${sugestao?.treino && !sugestao.sessao ? HTML_OPCAO_DESCANSO : ''}
-      <button type="button" class="botao botao-primario" id="acao-principal">${esc(acao.rotulo)}</button>
+      <button type="button" class="botao botao-acento" id="acao-principal">${esc(acao.rotulo)}</button>
     </div>`;
 
   await desenharCalendario(view, treinosPorId);

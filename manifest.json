@@ -1,14 +1,14 @@
 {
-  "name": "Treinos",
-  "short_name": "Treinos",
+  "name": "Pulse",
+  "short_name": "Pulse",
   "description": "Registro pessoal de treinos de academia, funciona offline.",
   "lang": "pt-BR",
   "start_url": "./#/inicio",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0E0F13",
-  "theme_color": "#0E0F13",
+  "background_color": "#0A1931",
+  "theme_color": "#0A1931",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

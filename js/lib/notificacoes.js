@@ -39,7 +39,7 @@ export function observarPermissao(fn) {
 /** Mostra uma notificação de teste pelo service worker (o mesmo caminho do treino). */
 export async function testar() {
   const reg = await navigator.serviceWorker.ready;
-  await reg.showNotification('Treinos · teste', {
+  await reg.showNotification('Pulse · teste', {
     body: 'Se você está vendo isto, a notificação do treino vai funcionar.',
     tag: 'teste',
     icon: './icons/icon-192.png',

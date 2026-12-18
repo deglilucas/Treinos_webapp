@@ -54,7 +54,7 @@ export async function render(view, { params, query }) {
     </div>
     <div class="acao-fixa">
       ${HTML_OPCAO_DESCANSO}
-      <button type="button" class="botao botao-primario" id="iniciar"></button>
+      <button type="button" class="botao botao-acento" id="iniciar"></button>
     </div>`;
 
   const botao = $('#iniciar', view);
