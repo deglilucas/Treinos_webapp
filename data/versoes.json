@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.8.0",
+    "data": "2026-12-18",
+    "itens": [
+      "O app agora se chama Pulse, com logo e ícone novos.",
+      "Visual novo, no design system do Pulse: cores, fonte e botões redesenhados em todas as telas.",
+      "Tema claro e tema Noite (escuro). Por padrão o app segue o do celular, e dá para fixar um deles em Ajustes > Aparência.",
+      "A fonte agora vem junto com o app, então o visual é o mesmo mesmo sem internet."
+    ]
+  },
+  {
     "versao": "1.7.0",
     "data": "2026-12-17",
     "itens": [

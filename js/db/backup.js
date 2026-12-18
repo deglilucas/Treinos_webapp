@@ -90,7 +90,7 @@ export function validarBackup(texto) {
   let json;
   try { json = JSON.parse(texto); } catch { throw new Error('O arquivo não é um JSON válido.'); }
   if (json?.app !== 'treinos' || typeof json.dados !== 'object') {
-    throw new Error('Esse arquivo não é um backup do Treinos.');
+    throw new Error('Esse arquivo não é um backup do Pulse.');
   }
   if (json.versao_db > DB_VERSAO) {
     throw new Error('Backup feito numa versão mais nova do app. Atualize o app antes de importar.');

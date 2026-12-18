@@ -4,6 +4,7 @@ import { iniciarRouter } from './router.js';
 import { icone } from './ui/icones.js';
 import { $, esc, toast } from './ui/dom.js';
 import { iniciarNotificacoes } from './lib/notificacoes.js';
+import { iniciarTema } from './lib/tema.js';
 import { verificarTreinoAberto } from './lib/treino-aberto.js';
 import { versaoEmUso, compararVersoes, verificarAtualizacao } from './lib/versao.js';
 import { ir } from './router.js';
@@ -60,6 +61,7 @@ async function avisarNovidades() {
 async function iniciar() {
   montarTabbar();
   await abrirDB();
+  await iniciarTema();
   await garantirSeed();
   // Pede ao navegador para não apagar o IndexedDB quando faltar espaço.
   navigator.storage?.persist?.().catch(() => {});

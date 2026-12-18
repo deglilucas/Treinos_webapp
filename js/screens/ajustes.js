@@ -9,6 +9,7 @@ import { baixarBackup, validarBackup, importarDados, resumoBackup } from '../db/
 import { rotuloDia } from '../lib/datas.js';
 import { lerPreferenciasDescanso, salvarPreferenciaDescanso } from '../lib/preferencias-descanso.js';
 import { definirVolume, testarBipes } from '../lib/alerta.js';
+import { TEMAS, lerTema, salvarTema } from '../lib/tema.js';
 import { esc, $, toast } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
 import { abrirSheet } from '../ui/sheet.js';
@@ -43,8 +44,8 @@ let ordenando = false;
 let pararDeObservarPermissao = null;
 
 async function principal(view) {
-  const [treinos, exercicios, ultimoBackup, prefsDescanso, versao] = await Promise.all([
-    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'), lerPreferenciasDescanso(), versaoEmUso(),
+  const [treinos, exercicios, ultimoBackup, prefsDescanso, versao, tema] = await Promise.all([
+    listarTreinos(), getAll('exercicios'), getConfig('ultimo_backup'), lerPreferenciasDescanso(), versaoEmUso(), lerTema(),
   ]);
   const contagens = await Promise.all(
     treinos.map((t) => getAllPorIndice('treino_exercicios', 'treino_id', t.id).then((l) => l.length)),
@@ -136,6 +137,15 @@ async function principal(view) {
       <p class="texto-apoio fraco">Com o app em segundo plano, mostra o descanso ou a série atual com botão para iniciar ou concluir (e, no fim, para concluir o treino), e apita no alvo. O bipe funciona para alvos de até uns 5 minutos.</p>
     </div>
 
+    <h2 class="rotulo-secao">Aparência</h2>
+    <div class="card">
+      <div class="item-titulo" id="rotulo-tema">Tema</div>
+      <div class="segmentado segmentado-3 seletor-tema" role="group" aria-labelledby="rotulo-tema">
+        ${TEMAS.map((t) => `<button type="button" data-tema="${t.valor}" aria-pressed="${String(t.valor === tema)}">${t.rotulo}</button>`).join('')}
+      </div>
+      <p class="texto-apoio fraco">Automático segue o modo claro ou escuro do aparelho. Noite é o modo escuro.</p>
+    </div>
+
     <h2 class="rotulo-secao">Backup</h2>
     <div class="card">
       <p class="texto-apoio">Seus dados ficam só neste aparelho. Exporte um backup de vez em quando
@@ -150,13 +160,15 @@ async function principal(view) {
 
     <h2 class="rotulo-secao">Sobre</h2>
     <div class="card">
-      <div class="linha-opcao">
+      <div class="marca">
+        <img class="marca-claro" src="img/pulse-simbolo-claro.svg" alt="" width="56" height="56">
+        <img class="marca-noite" src="img/pulse-simbolo-noite.svg" alt="" width="56" height="56">
         <div class="item-texto">
-          <div class="item-titulo">Treinos</div>
+          <div class="marca-nome">Pulse</div>
           <div class="item-sub">Versão ${esc(versao ?? '?')}</div>
         </div>
-        <button type="button" class="botao botao-compacto" id="verificar-atualizacao">Verificar atualizações</button>
       </div>
+      <button type="button" class="botao botao-compacto botao-verificar" id="verificar-atualizacao">Verificar atualizações</button>
       <div id="resultado-atualizacao" class="resultado-atualizacao" aria-live="polite"></div>
     </div>
     <a class="item-historico item-link" href="#/ajustes/novidades">
@@ -173,6 +185,13 @@ async function principal(view) {
       const ligar = botao.getAttribute('aria-checked') !== 'true';
       botao.setAttribute('aria-checked', String(ligar));
       await salvarPreferenciaDescanso(botao.dataset.preferencia, ligar);
+    };
+  });
+
+  view.querySelectorAll('[data-tema]').forEach((botao) => {
+    botao.onclick = async () => {
+      await salvarTema(botao.dataset.tema);
+      view.querySelectorAll('[data-tema]').forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
     };
   });
 
@@ -212,8 +231,8 @@ async function principal(view) {
 
   const comoLiberar = async () => {
     const passos = instalado()
-      ? '1. Abra as Configurações do Android → Apps → Treinos → Notificações e ative.\n'
-        + '2. Se não aparecer "Treinos", faça o mesmo em Apps → Chrome → Notificações.\n'
+      ? '1. Abra as Configurações do Android → Apps → Pulse → Notificações e ative.\n'
+        + '2. Se não aparecer "Pulse", faça o mesmo em Apps → Chrome → Notificações.\n'
         + '3. Volte aqui e toque em Verificar de novo.'
       : '1. No Chrome, toque no ícone à esquerda do endereço → Permissões → Notificações → Permitir.\n'
         + '2. Confira também Configurações do Android → Apps → Chrome → Notificações.\n'

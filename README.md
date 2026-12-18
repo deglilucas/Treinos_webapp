@@ -1,7 +1,15 @@
-# Treinos
+# Pulse
 
 PWA pessoal de treino de academia. HTML/CSS/JS puro (ES modules, sem build),
 dados 100% locais em IndexedDB, funciona offline e roda no GitHub Pages.
+
+## Visual
+
+O visual segue o design system Pulse: tokens semânticos (`--bg`, `--surface`, `--ink`,
+`--primary`, `--accent`, `--link`…) em `css/tokens.css`, dois temas (Claro e Noite) e
+cor chapada com contorno de 2px. O tema segue o do aparelho; Ajustes > Aparência fixa um.
+Regras importantes: o coral (`--accent`) é só para iniciar ou continuar treino, e coral em
+texto ou barra usa `--accent-strong`. Nunca escreva hex em CSS de tela.
 
 ## Rodando local
 
@@ -39,9 +47,12 @@ index.html            shell do app (tabbar + área das telas)
 manifest.json         instalação como app
 sw.js                 cache offline: app shell, fontes e imagens
 sw-treino.js          notificação do treino com botões (importado pelo sw.js)
-css/tokens.css        cores, fontes, raios, espaçamentos
+css/tokens.css        tokens do design system Pulse (temas claro e noite) + apelidos do CSS antigo
 css/app.css           componentes e telas
-icons/                ícones do app (svg + png)
+icons/                ícones do app (svg + png), vindos do design system
+img/                  símbolo do logo (claro e noite)
+fonts/                Plus Jakarta Sans (variável, OFL), embutida para funcionar offline
+js/lib/tema.js        tema automático/claro/noite (config `tema` + espelho no localStorage)
 js/app.js             boot: abre banco, seed, rotas, service worker
 js/router.js          rotas por hash (#/inicio, #/treinar/...)
 js/db/schema.js       esquema e migrações do IndexedDB

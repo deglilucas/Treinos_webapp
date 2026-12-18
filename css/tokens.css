@@ -1,44 +1,191 @@
-/* Tokens de design — tema escuro único */
-:root {
+/* Tokens do design system Pulse (claro e noite) + apelidos para o CSS antigo do app.
+   Tema: segue o do aparelho; html[data-theme="claro"|"noite"] força um deles (Ajustes). */
+
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/PlusJakartaSans-Variable.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/PlusJakartaSans-Italic-Variable.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+
+:root, [data-theme="claro"] {
+  color-scheme: light;
+  --navy-900: #0a1931;
+  --navy-700: #1b2f5e;
+  --royal-600: #2a4dd7;
+  --blue-400: #4f8cff;
+  --coral-500: #f2937e;
+  --coral-400: #ff7a5c;
+  --ice-50: #f2f7fa;
+  --white: #ffffff;
+  --bg: #f2f7fa;
+  --surface: #ffffff;
+  --surface-raised: #e8eff6;
+  --border: #d3deea;
+  --border-strong: #6f829d;
+  --ink: #1b2f5e;
+  --ink-muted: #4c5e80;
+  --primary: #1b2f5e;
+  --primary-hover: #14244a;
+  --primary-pressed: #0e1b38;
+  --on-primary: #ffffff;
+  --primary-subtle: #dce6fa;
+  --link: #2a4dd7;
+  --hero: #1b2f5e;
+  --on-hero: #ffffff;
+  --on-hero-muted: #c9d6ee;
+  --accent: #f2937e;
+  --accent-hover: #e97f68;
+  --on-accent: #1b2f5e;
+  --accent-strong: #b83f25;
+  --accent-subtle: #fde8e2;
+  --focus: #2a4dd7;
+  --success: #0b6b58;
+  --success-subtle: #ddf3ec;
+  --warning: #7a5200;
+  --warning-subtle: #fff1cf;
+  --danger: #b3123f;
+  --danger-subtle: #fbe0e7;
+  --on-danger: #ffffff;
+  --scrim: #0a193166;
+  --shadow-sm: 0 1px 2px #0a193114;
+  --shadow-md: 0 6px 16px #0a19311f;
+  --shadow-lg: 0 16px 40px #0a19312e;
+}
+[data-theme="noite"] {
   color-scheme: dark;
+  --bg: #0a1931;
+  --surface: #11264a;
+  --surface-raised: #1a3563;
+  --border: #27437a;
+  --border-strong: #6e86b5;
+  --ink: #ffffff;
+  --ink-muted: #afc0dd;
+  --primary: #2a4dd7;
+  --primary-hover: #3a5de6;
+  --primary-pressed: #2140b8;
+  --on-primary: #ffffff;
+  --primary-subtle: #17306a;
+  --link: #6fa3ff;
+  --hero: #213fb0;
+  --on-hero: #ffffff;
+  --on-hero-muted: #c9d6ee;
+  --accent: #ff7a5c;
+  --accent-hover: #ff8f75;
+  --on-accent: #0a1931;
+  --accent-strong: #ff7a5c;
+  --accent-subtle: #43262f;
+  --focus: #8cb4ff;
+  --success: #5fd4b4;
+  --success-subtle: #0f3a3d;
+  --warning: #ffc857;
+  --warning-subtle: #3d3314;
+  --danger: #ff8ca8;
+  --danger-subtle: #45162b;
+  --on-danger: #0a1931;
+  --scrim: #000000a6;
+  --shadow-sm: 0 1px 2px #00000066;
+  --shadow-md: 0 6px 16px #00000080;
+  --shadow-lg: 0 16px 40px #000000a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  --bg: #0a1931;
+  --surface: #11264a;
+  --surface-raised: #1a3563;
+  --border: #27437a;
+  --border-strong: #6e86b5;
+  --ink: #ffffff;
+  --ink-muted: #afc0dd;
+  --primary: #2a4dd7;
+  --primary-hover: #3a5de6;
+  --primary-pressed: #2140b8;
+  --on-primary: #ffffff;
+  --primary-subtle: #17306a;
+  --link: #6fa3ff;
+  --hero: #213fb0;
+  --on-hero: #ffffff;
+  --on-hero-muted: #c9d6ee;
+  --accent: #ff7a5c;
+  --accent-hover: #ff8f75;
+  --on-accent: #0a1931;
+  --accent-strong: #ff7a5c;
+  --accent-subtle: #43262f;
+  --focus: #8cb4ff;
+  --success: #5fd4b4;
+  --success-subtle: #0f3a3d;
+  --warning: #ffc857;
+  --warning-subtle: #3d3314;
+  --danger: #ff8ca8;
+  --danger-subtle: #45162b;
+  --on-danger: #0a1931;
+  --scrim: #000000a6;
+  --shadow-sm: 0 1px 2px #00000066;
+  --shadow-md: 0 6px 16px #00000080;
+  --shadow-lg: 0 16px 40px #000000a6;
+  }
+}
 
-  --bg: #0E0F13;
-  --surface: #181A20;
-  --surface-2: #1D2027;
-  --border: #22242B;
+:root {
+  --space-hair: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --size-touch-min: 44px;
+  --size-touch: 48px;
+  --size-touch-lg: 56px;
+  --size-icon-sm: 20px;
+  --size-icon: 24px;
+  --size-icon-lg: 28px;
+  --opacity-disabled: 0.4;
+  --opacity-pressed: 0.88;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-numeric: "Pulse Numerals", "Plus Jakarta Sans", system-ui, sans-serif;
+  --text-display-xl: italic 800 48px/48px var(--font-sans);
+  --text-display-lg: italic 800 36px/40px var(--font-sans);
+  --text-display-md: italic 800 28px/32px var(--font-sans);
+  --text-title-lg: 700 24px/32px var(--font-sans);
+  --text-title-md: 700 20px/28px var(--font-sans);
+  --text-title-sm: 700 17px/24px var(--font-sans);
+  --text-body-lg: 500 18px/28px var(--font-sans);
+  --text-body: 500 16px/24px var(--font-sans);
+  --text-body-sm: 500 14px/20px var(--font-sans);
+  --text-caption: 600 12px/16px var(--font-sans);
+  --text-label-lg: 700 17px/24px var(--font-sans);
+  --text-label: 700 15px/20px var(--font-sans);
+  --text-label-sm: 700 13px/16px var(--font-sans);
+  --text-overline: 800 12px/16px var(--font-sans);
+  --text-metric-xl: 800 56px/56px var(--font-numeric);
+  --text-metric-lg: 800 40px/44px var(--font-numeric);
+  --text-metric-md: 800 28px/32px var(--font-numeric);
+  --text-metric-sm: 700 20px/24px var(--font-numeric);
 
-  --accent: #4F8CFF;
-  --accent-soft: rgba(79, 140, 255, 0.12);
-  --accent-line: rgba(79, 140, 255, 0.32);
-  --on-accent: #0E0F13;
-
-  --success: #3DD68C;
-  --success-soft: rgba(61, 214, 140, 0.14);
-  --success-line: rgba(61, 214, 140, 0.4);
-
-  --danger: #FF6B6B;
-  --danger-soft: rgba(255, 107, 107, 0.12);
-
-  /* Vidro: camadas translúcidas com brilho na borda de cima */
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
-  --glass-borda: rgba(255, 255, 255, 0.10);
-  --glass-brilho: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --glass-painel: rgba(24, 26, 32, 0.92);   /* sem blur no aparelho: quase opaco */
-  --glass-blur: blur(18px) saturate(1.5);
-
-  --text: #F2F2F0;
-  --text-2: #8A8D96;
-  --text-3: #6C6F78;
-
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --radius-card: 16px;
-  --radius-inner: 12px;
-  --radius-btn: 14px;
-
-  --gutter: 20px;
-  --tabbar-h: 64px;
+  /* Apelidos: nomes antigos do app apontando para os tokens Pulse. */
+  --surface-2: var(--surface-raised);
+  --text: var(--ink);
+  --text-2: var(--ink-muted);
+  --text-3: var(--ink-muted);
+  --accent-soft: var(--primary-subtle);
+  --accent-line: color-mix(in srgb, var(--link) 45%, transparent);
+  --success-soft: var(--success-subtle);
+  --success-line: color-mix(in srgb, var(--success) 45%, transparent);
+  --danger-soft: var(--danger-subtle);
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --radius-card: var(--radius-lg);
+  --radius-inner: var(--radius-md);
+  --radius-btn: var(--radius-md);
+  --gutter: var(--space-5);
+  --tabbar-h: var(--space-16);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
