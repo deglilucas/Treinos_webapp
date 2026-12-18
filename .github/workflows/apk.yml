@@ -116,7 +116,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.d.outputs.construir == 'true'
         with:
-          name: pulse-${{ steps.v.outputs.versao }}${{ env.TEM_CHAVE == 'true' && '' || '-teste' }}
+          name: pulse-${{ steps.v.outputs.versao }}${{ env.TEM_CHAVE == 'true' && '-assinado' || '-teste' }}
           path: pulse.apk
           retention-days: 14
 
