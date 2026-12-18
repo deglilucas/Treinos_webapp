@@ -67,13 +67,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # O runner já traz o Android SDK; aqui só aceita as licenças e garante a plataforma.
+      # O runner já traz o Android SDK; aqui só aceita as licenças.
       - name: Android SDK
         if: steps.d.outputs.construir == 'true'
         run: |
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-37"
+          # O Gradle baixa a plataforma e as build-tools que faltarem (licenças já aceitas acima).
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-(3[5-9]|4)" | head -10 || true
 
       - name: Empacotar o app web
         if: steps.d.outputs.construir == 'true'
