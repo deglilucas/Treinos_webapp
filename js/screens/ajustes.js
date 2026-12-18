@@ -8,7 +8,7 @@ import { criarTreino, moverTreino } from '../db/edicao.js';
 import { baixarBackup, validarBackup, importarDados, resumoBackup } from '../db/backup.js';
 import { rotuloDia } from '../lib/datas.js';
 import { lerPreferenciasDescanso, salvarPreferenciaDescanso } from '../lib/preferencias-descanso.js';
-import { definirVolume, testarBipes } from '../lib/alerta.js';
+import { definirVolume, definirCanal, testarBipes } from '../lib/alerta.js';
 import { TEMAS, lerTema, salvarTema } from '../lib/tema.js';
 import { esc, $, toast } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
@@ -119,7 +119,16 @@ async function principal(view) {
           <button type="button" class="botao botao-compacto" id="testar-bipe">Testar</button>
         </div>
       </div>
-      <p class="texto-apoio fraco">Com a tela bloqueada, o aviso dos 5 segundos vem como um som de notificação (não dá para tocar uma contagem), e a série começa sozinha pela notificação. Isso depende da notificação do treino, abaixo, e vale para descansos de até uns 5 minutos.</p>
+      ${ehNativo() ? `
+      <div class="linha-volume">
+        <div class="item-titulo" id="rotulo-canal">Som com a tela bloqueada usa o volume de</div>
+        <div class="segmentado seletor-canal" role="group" aria-labelledby="rotulo-canal">
+          <button type="button" data-canal="alarme" aria-pressed="${String(prefsDescanso.canal === 'alarme')}">Alarme</button>
+          <button type="button" data-canal="midia" aria-pressed="${String(prefsDescanso.canal === 'midia')}">Mídia</button>
+        </div>
+      </div>
+      <p class="texto-apoio fraco">Com a tela bloqueada, os bipes e o aviso do alvo tocam mesmo com o celular no vibrar, e abaixam a música enquanto soam. Alarme usa o volume de alarme do celular (botão de volume com nada tocando); Mídia usa o mesmo volume da música. Se não ouvir, aumente o volume escolhido e toque em Testar. A contagem e o início automático dependem da notificação do treino, abaixo.</p>`
+      : '<p class="texto-apoio fraco">Com a tela bloqueada, o aviso dos 5 segundos vem como um som de notificação (não dá para tocar uma contagem), e a série começa sozinha pela notificação. Isso depende da notificação do treino, abaixo, e vale para descansos de até uns 5 minutos. No app Android (APK) a contagem toca com a tela bloqueada.</p>'}
     </div>
 
     <h2 class="rotulo-secao">Treino</h2>
@@ -135,7 +144,7 @@ async function principal(view) {
         <button type="button" class="botao botao-compacto" id="testar-notificacao">Enviar notificação de teste</button>
       </div>
       <p class="texto-apoio fraco diagnostico" id="diagnostico-notificacao"></p>
-      <p class="texto-apoio fraco">Com o app em segundo plano, mostra o descanso ou a série atual com botão para iniciar ou concluir (e, no fim, para concluir o treino), e apita no alvo. O bipe funciona para alvos de até uns 5 minutos.</p>
+      <p class="texto-apoio fraco">Com o app em segundo plano, mostra o descanso ou a série atual com botão para iniciar ou concluir (e, no fim, para concluir o treino), e apita no alvo.${ehNativo() ? '' : ' O bipe funciona para alvos de até uns 5 minutos.'}</p>
     </div>
 
     <h2 class="rotulo-secao">Aparência</h2>
@@ -206,6 +215,15 @@ async function principal(view) {
     await salvarPreferenciaDescanso('volume', Number(volume.value));
     testarBipes();
   };
+  definirCanal(prefsDescanso.canal);
+  view.querySelectorAll('[data-canal]').forEach((botao) => {
+    botao.onclick = async () => {
+      definirCanal(botao.dataset.canal);
+      await salvarPreferenciaDescanso('canal', botao.dataset.canal);
+      view.querySelectorAll('[data-canal]').forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
+      testarBipes();
+    };
+  });
   $('#testar-bipe', view).onclick = testarBipes;
 
   const interruptor = $('#alternar-notificacao', view);
@@ -216,7 +234,7 @@ async function principal(view) {
     const ligado = estaAtivado();
     interruptor.setAttribute('aria-checked', String(ligado));
     interruptor.disabled = perm === 'sem-suporte';
-    $('#estado-notificacao', view).textContent = !suportado() ? (ehNativo() ? 'No app Android, esta função chega na próxima atualização' : 'Este navegador não suporta notificações')
+    $('#estado-notificacao', view).textContent = !suportado() ? 'Este navegador não suporta notificações'
       : perm === 'denied' ? 'Bloqueada. Toque no botão para ver como liberar'
         : ligado ? 'Ativada' : 'Desativada';
     $('#linha-teste', view).hidden = !ligado;
@@ -231,7 +249,10 @@ async function principal(view) {
   pararDeObservarPermissao = observarPermissao(mostrarNotificacao);
 
   const comoLiberar = async () => {
-    const passos = instalado()
+    const passos = ehNativo()
+      ? '1. Abra as Configurações do Android → Apps → Pulse → Notificações e ative.\n'
+        + '2. Volte aqui e toque em Verificar de novo.'
+      : instalado()
       ? '1. Abra as Configurações do Android → Apps → Pulse → Notificações e ative.\n'
         + '2. Se não aparecer "Pulse", faça o mesmo em Apps → Chrome → Notificações.\n'
         + '3. Volte aqui e toque em Verificar de novo.'

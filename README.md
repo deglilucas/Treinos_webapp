@@ -25,6 +25,17 @@ Não se constrói o APK no computador: o workflow `.github/workflows/apk.yml` fa
   `PULSE_KEYSTORE_PASSWORD`, `PULSE_KEY_ALIAS`, `PULSE_KEY_PASSWORD`). Nunca no código.
   Quem perde a chave não consegue mais publicar atualizações que instalem por cima.
 
+### Treino com a tela bloqueada (APK)
+
+A página continua sendo a dona das regras e do banco: `js/lib/treino-motor.js` (script comum, o mesmo
+que o service worker usa) descobre a fase do treino, e `js/lib/treino-nativo.js` manda essa fase ao
+plugin nativo `PulseTreino` (`android/.../PulseTreinoPlugin.java`). O `TreinoService.java` é um
+serviço em primeiro plano que mostra a notificação com botões e contagem, marca alarmes exatos
+(`AlarmManager`) e toca os bipes (`Bipes.java`, canal de alarme ou de mídia, abaixando a música).
+O toque num botão volta para a página por `window.__pulseNativo.acao(...)`, que grava no banco e manda
+a fase seguinte. Com o app à vista quem avisa é a página (Web Audio), e o lado nativo fica quieto.
+Se o app for fechado nos recentes, o serviço encerra: sem a página não há como gravar séries.
+
 Dentro do APK não há service worker (os arquivos vão no pacote): `js/lib/plataforma.js` detecta
 o ambiente. Para rodar o Capacitor localmente é preciso Node 24. `npm run sync` copia o web para
 `www/` e atualiza o projeto em `android/`.
@@ -70,6 +81,8 @@ css/app.css           componentes e telas
 icons/                ícones do app (svg + png), vindos do design system
 img/                  símbolo do logo (claro e noite)
 fonts/                Plus Jakarta Sans (variável, OFL), embutida para funcionar offline
+js/lib/treino-motor.js regras do treino (banco, fase, ações), compartilhadas pelo SW e pelo APK
+js/lib/treino-nativo.js ponte página ⇄ serviço nativo do Android
 js/lib/plataforma.js navegador ou APK, e acesso aos plugins nativos
 js/lib/tema.js        tema automático/claro/noite (config `tema` + espelho no localStorage)
 js/app.js             boot: abre banco, seed, rotas, service worker
