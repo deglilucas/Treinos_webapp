@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.10.1",
+    "data": "2026-12-18",
+    "itens": [
+      "Corrigido (app Android): a notificação do treino agora também aparece na tela bloqueada, como app em andamento. Se ela ainda não aparecer, confira em Configurações do Android > Tela de bloqueio > Notificações se \"Ocultar notificações silenciosas\" está desligado."
+    ]
+  },
+  {
     "versao": "1.10.0",
     "data": "2026-12-18",
     "itens": [
