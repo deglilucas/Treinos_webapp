@@ -25,6 +25,7 @@ import * as catalogo from './catalogo.js';
 import * as novidades from './novidades.js';
 import { htmlItensVersao } from './novidades.js';
 import { versaoEmUso, verificarAtualizacao, aplicarAtualizacao } from '../lib/versao.js';
+import { ehNativo } from '../lib/plataforma.js';
 
 export async function render(view, rota) {
   const [sub, id, acao] = rota.params;
@@ -215,7 +216,7 @@ async function principal(view) {
     const ligado = estaAtivado();
     interruptor.setAttribute('aria-checked', String(ligado));
     interruptor.disabled = perm === 'sem-suporte';
-    $('#estado-notificacao', view).textContent = !suportado() ? 'Este navegador não suporta notificações'
+    $('#estado-notificacao', view).textContent = !suportado() ? (ehNativo() ? 'No app Android, esta função chega na próxima atualização' : 'Este navegador não suporta notificações')
       : perm === 'denied' ? 'Bloqueada. Toque no botão para ver como liberar'
         : ligado ? 'Ativada' : 'Desativada';
     $('#linha-teste', view).hidden = !ligado;
@@ -284,11 +285,15 @@ async function principal(view) {
       resultadoAtualizacao.innerHTML = `
         <p class="texto-apoio"><strong>Versão ${esc(r.ultima)} disponível.</strong> Você está na ${esc(r.versao)}.</p>
         ${r.novidades.map((v) => `<div class="novidade-resumo"><div class="novidade-data">${esc(v.versao)}</div>${htmlItensVersao(v)}</div>`).join('')}
-        <button type="button" class="botao botao-primario" id="aplicar-atualizacao">Atualizar agora</button>`;
-      $('#aplicar-atualizacao', view).onclick = (e) => {
-        e.currentTarget.disabled = true;
-        e.currentTarget.textContent = 'Atualizando...';
-        aplicarAtualizacao();
+        ${ehNativo() && !r.apkUrl ? '<p class="texto-apoio fraco">O arquivo da nova versão ainda está sendo preparado. Tente de novo em alguns minutos.</p>' : `<button type="button" class="botao botao-primario" id="aplicar-atualizacao">${ehNativo() ? 'Baixar atualização' : 'Atualizar agora'}</button>`}
+        ${ehNativo() ? '<p class="texto-apoio fraco">Depois de baixar, toque no arquivo para instalar por cima. Seus treinos ficam. Se o Android pedir, permita instalar apps deste navegador.</p>' : ''}`;
+      const aplicar = $('#aplicar-atualizacao', view);
+      if (aplicar) aplicar.onclick = (e) => {
+        if (!ehNativo()) {
+          e.currentTarget.disabled = true;
+          e.currentTarget.textContent = 'Atualizando...';
+        }
+        aplicarAtualizacao(r.apkUrl);
       };
     }
   };

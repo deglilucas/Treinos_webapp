@@ -3,6 +3,7 @@
 // script do <head> lê antes da primeira pintura para a tela não piscar.
 
 import { getConfig, setConfig } from '../db/db.js';
+import { ehNativo, plugin } from './plataforma.js';
 
 export const TEMAS = [
   { valor: 'auto', rotulo: 'Automático' },
@@ -27,6 +28,11 @@ export function aplicarTema(escolha) {
   meta.name = 'theme-color';
   meta.content = COR_BARRA[temaEfetivo(escolha)];
   document.head.append(meta);
+  // No APK, os ícones da barra de status e de navegação acompanham o tema do app, não o do aparelho.
+  // (Estilo DARK = ícones claros, para fundo escuro.)
+  if (ehNativo()) {
+    plugin('SystemBars').setStyle({ style: temaEfetivo(escolha) === 'noite' ? 'DARK' : 'LIGHT' }).catch(() => {});
+  }
 }
 
 export async function lerTema() {

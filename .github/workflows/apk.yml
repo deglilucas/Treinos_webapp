@@ -1,0 +1,128 @@
+name: APK Android
+
+# Gera o APK do Pulse (Capacitor).
+#  - push na main: se a versão do topo de data/versoes.json ainda não tem release, assina o APK
+#    e publica o release "v<versão>" com o arquivo pulse.apk (é de lá que o app verifica atualização).
+#  - push em branch claude/**: só confere que o build funciona (APK de teste, sem release).
+#  - manual (workflow_dispatch): reconstrói a versão atual; na main, republica o release.
+#
+# Segredos do repositório (Settings > Secrets and variables > Actions):
+#   PULSE_KEYSTORE_BASE64, PULSE_KEYSTORE_PASSWORD, PULSE_KEY_ALIAS, PULSE_KEY_PASSWORD
+# Sem eles o build sai com chave de teste e não vira release.
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TEM_CHAVE: ${{ secrets.PULSE_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versão
+        id: v
+        run: |
+          VERSAO=$(node -p "require('./data/versoes.json')[0].versao")
+          IFS=. read -r MAJ MIN PAT <<< "$VERSAO"
+          echo "versao=$VERSAO" >> "$GITHUB_OUTPUT"
+          echo "codigo=$((MAJ * 10000 + MIN * 100 + PAT))" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSAO" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSAO" >/dev/null 2>&1; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "existe=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Decidir
+        id: d
+        run: |
+          PUBLICAR=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$TEM_CHAVE" = "true" ]; then
+            if [ "${{ steps.v.outputs.existe }}" = "false" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then PUBLICAR=true; fi
+          fi
+          CONSTRUIR=true
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$PUBLICAR" = "false" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then CONSTRUIR=false; fi
+          echo "publicar=$PUBLICAR" >> "$GITHUB_OUTPUT"
+          echo "construir=$CONSTRUIR" >> "$GITHUB_OUTPUT"
+          echo "publicar=$PUBLICAR construir=$CONSTRUIR chave=$TEM_CHAVE existe=${{ steps.v.outputs.existe }}"
+
+      - uses: actions/setup-node@v4
+        if: steps.d.outputs.construir == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        if: steps.d.outputs.construir == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        if: steps.d.outputs.construir == 'true'
+
+      - name: Empacotar o app web
+        if: steps.d.outputs.construir == 'true'
+        run: |
+          npm ci
+          npm run sync
+
+      - name: Chave de assinatura
+        if: steps.d.outputs.construir == 'true' && env.TEM_CHAVE == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.PULSE_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pulse.keystore"
+          echo "PULSE_KEYSTORE=$RUNNER_TEMP/pulse.keystore" >> "$GITHUB_ENV"
+          echo "PULSE_KEYSTORE_PASSWORD=${{ secrets.PULSE_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "PULSE_KEY_ALIAS=${{ secrets.PULSE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "PULSE_KEY_PASSWORD=${{ secrets.PULSE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        if: steps.d.outputs.construir == 'true'
+        working-directory: android
+        run: |
+          TAREFA=assembleDebug
+          SAIDA=app/build/outputs/apk/debug/app-debug.apk
+          if [ "$TEM_CHAVE" = "true" ]; then
+            TAREFA=assembleRelease
+            SAIDA=app/build/outputs/apk/release/app-release.apk
+          fi
+          ./gradlew "$TAREFA" --no-daemon --stacktrace \
+            -PversionName="${{ steps.v.outputs.versao }}" -PversionCode="${{ steps.v.outputs.codigo }}"
+          cp "$SAIDA" ../pulse.apk
+
+      - name: Conferir assinatura
+        if: steps.d.outputs.construir == 'true'
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs pulse.apk | head -5
+
+      - uses: actions/upload-artifact@v4
+        if: steps.d.outputs.construir == 'true'
+        with:
+          name: pulse-${{ steps.v.outputs.versao }}${{ env.TEM_CHAVE == 'true' && '' || '-teste' }}
+          path: pulse.apk
+          retention-days: 14
+
+      - name: Publicar release
+        if: steps.d.outputs.publicar == 'true'
+        run: |
+          node -e "
+            const v = require('./data/versoes.json')[0];
+            console.log('Novidades da versão ' + v.versao + ':\n\n' + v.itens.map((i) => '- ' + i).join('\n'));
+          " > notas.md
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            gh release delete "${{ steps.v.outputs.tag }}" --yes --cleanup-tag
+          fi
+          gh release create "${{ steps.v.outputs.tag }}" pulse.apk \
+            --target "$GITHUB_SHA" --title "Pulse ${{ steps.v.outputs.versao }}" --notes-file notas.md

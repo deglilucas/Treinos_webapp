@@ -1,0 +1,13 @@
+node_modules/
+www/
+identidade-visual/
+*.keystore
+*.jks
+local.properties
+.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/capacitor-cordova-android-plugins/
+android/.idea/
+.DS_Store

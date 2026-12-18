@@ -13,6 +13,7 @@ import { chaveData } from '../lib/datas.js';
 import { duracaoSessao } from '../lib/timer.js';
 import { nomeCompletoTreino } from './repo.js';
 import { versaoEmUso } from '../lib/versao.js';
+import { ehNativo, plugin } from '../lib/plataforma.js';
 
 const STORES = [
   'exercicios', 'treinos', 'treino_exercicios', 'sessoes',
@@ -115,17 +116,29 @@ export function importarDados(backup) {
 /** Gera o arquivo, baixa e marca a data do último backup. Retorna o backup. */
 export async function baixarBackup() {
   const backup = await exportarDados();
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const texto = JSON.stringify(backup, null, 2);
+  const nome = `pulse-backup-${chaveData()}.json`;
+  if (ehNativo()) {
+    // Grava no cache do app e abre o menu de compartilhar (Drive, e-mail, WhatsApp, Arquivos).
+    const { uri } = await plugin('Filesystem').writeFile({ path: nome, data: texto, directory: 'CACHE', encoding: 'utf8' });
+    await plugin('Share').share({ title: 'Backup do Pulse', dialogTitle: 'Salvar backup', url: uri });
+  } else {
+    baixarNoNavegador(texto, nome);
+  }
+  await setConfig('ultimo_backup', chaveData());
+  return backup;
+}
+
+function baixarNoNavegador(texto, nome) {
+  const blob = new Blob([texto], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `treinos-backup-${chaveData()}.json`;
+  link.download = nome;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  await setConfig('ultimo_backup', chaveData());
-  return backup;
 }
 
 const DIAS_SEM_BACKUP = 30;

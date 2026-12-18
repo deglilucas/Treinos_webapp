@@ -36,6 +36,7 @@ const APP_SHELL = [
   './js/lib/preferencias-descanso.js',
   './js/lib/versao.js',
   './js/lib/tema.js',
+  './js/lib/plataforma.js',
   './js/lib/notificacoes.js',
   './js/lib/traducao.js',
   './js/lib/treino-aberto.js',
