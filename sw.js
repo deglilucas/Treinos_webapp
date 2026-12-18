@@ -76,6 +76,7 @@ const APP_SHELL = [
   './sw-treino.js',
   './js/lib/treino-motor.js',
   './js/lib/treino-nativo.js',
+  './js/lib/imagens-offline.js',
 ];
 
 const HOSTS_FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];

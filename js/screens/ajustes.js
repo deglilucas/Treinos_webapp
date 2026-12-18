@@ -26,6 +26,7 @@ import * as novidades from './novidades.js';
 import { htmlItensVersao } from './novidades.js';
 import { versaoEmUso, verificarAtualizacao, aplicarAtualizacao } from '../lib/versao.js';
 import { ehNativo } from '../lib/plataforma.js';
+import { situacaoDasImagens, baixarImagensDosTreinos } from '../lib/imagens-offline.js';
 
 export async function render(view, rota) {
   const [sub, id, acao] = rota.params;
@@ -154,6 +155,14 @@ async function principal(view) {
         ${TEMAS.map((t) => `<button type="button" data-tema="${t.valor}" aria-pressed="${String(t.valor === tema)}">${t.rotulo}</button>`).join('')}
       </div>
       <p class="texto-apoio fraco">Automático segue o modo claro ou escuro do aparelho. Noite é o modo escuro.</p>
+    </div>
+
+    <h2 class="rotulo-secao">Offline</h2>
+    <div class="card">
+      <div class="item-titulo">Fotos dos exercícios</div>
+      <p class="texto-apoio" id="estado-imagens" aria-live="polite">Conferindo...</p>
+      <button type="button" class="botao botao-compacto" id="baixar-imagens" hidden>Baixar as que faltam</button>
+      <p class="texto-apoio fraco">As fotos dos exercícios dos seus treinos são salvas no aparelho quando você abre o app com internet, para aparecerem na academia sem sinal.</p>
     </div>
 
     <h2 class="rotulo-secao">Backup</h2>
@@ -289,6 +298,26 @@ async function principal(view) {
     } catch (err) {
       toast(`Não deu pra mostrar: ${err.message}`);
     }
+  };
+
+  const estadoImagens = $('#estado-imagens', view);
+  const botaoImagens = $('#baixar-imagens', view);
+  const mostrarImagens = async () => {
+    const { total, salvas } = await situacaoDasImagens();
+    if (!estadoImagens.isConnected) return;
+    estadoImagens.textContent = !total ? 'Nenhuma foto nos seus treinos.'
+      : salvas === total ? `Todas salvas: ${total} fotos.` : `${salvas} de ${total} fotos salvas neste aparelho.`;
+    botaoImagens.hidden = !total || salvas === total;
+  };
+  mostrarImagens().catch(() => { estadoImagens.textContent = ''; });
+  botaoImagens.onclick = async () => {
+    botaoImagens.disabled = true;
+    const { falhas } = await baixarImagensDosTreinos((feitas, total) => {
+      if (estadoImagens.isConnected) estadoImagens.textContent = `Baixando... ${feitas} de ${total}`;
+    });
+    botaoImagens.disabled = false;
+    await mostrarImagens();
+    if (falhas) toast(`${falhas} fotos não baixaram. Confira a internet e tente de novo.`);
   };
 
   const botaoVerificar = $('#verificar-atualizacao', view);

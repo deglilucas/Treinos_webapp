@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.11.0",
+    "data": "2026-12-18",
+    "itens": [
+      "App Android: as fotos dos exercícios agora ficam salvas no aparelho e aparecem sem internet.",
+      "As fotos dos exercícios dos seus treinos são baixadas sozinhas, em segundo plano, quando você abre o app com internet (na versão web também).",
+      "Novo em Ajustes > Offline: mostra quantas fotos já estão salvas e deixa baixar as que faltam."
+    ]
+  },
+  {
     "versao": "1.10.1",
     "data": "2026-12-18",
     "itens": [
